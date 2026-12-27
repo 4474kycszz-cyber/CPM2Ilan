@@ -61,7 +61,7 @@ style.textContent = `
 @media(max-width:700px){.enhance-filters{grid-template-columns:1fr 1fr}.enhance-filters input:first-child{grid-column:1/-1}.enhance-filters label{grid-column:1/-1}.admin-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 `;
 document.head.append(style);
-style.textContent += "\n/* Horizontal swipe carousel for vehicle cards */\n#listingGrid{\n  display:flex !important;\n  flex-wrap:nowrap !important;\n  gap:16px;\n  overflow-x:auto !important;\n  overflow-y:hidden !important;\n  padding:6px 3px 18px;\n  scroll-snap-type:x mandatory;\n  scroll-padding-inline:8px;\n  -webkit-overflow-scrolling:touch;\n  overscroll-behavior-x:contain;\n}\n#listingGrid .car-card{\n  flex:0 0 320px;\n  width:320px;\n  min-width:0;\n  scroll-snap-align:start;\n}\n#listingGrid::-webkit-scrollbar{height:7px}\n#listingGrid::-webkit-scrollbar-thumb{background:#42633a;border-radius:8px}\n#listingGrid::-webkit-scrollbar-track{background:#101a14;border-radius:8px}\n@media(max-width:700px){\n  #listingGrid{gap:12px;padding-bottom:15px}\n  #listingGrid .car-card{flex-basis:min(84vw,340px);width:min(84vw,340px)}\n}\n";
+style.textContent += "\n/* Finite horizontal rows: 20 vehicle cards per row */\n#listingGrid{display:flex!important;flex-direction:column!important;flex-wrap:nowrap!important;gap:20px;overflow:visible!important;padding:6px 0 18px}\n#listingGrid .listing-row{display:flex;flex:0 0 auto;gap:16px;width:100%;min-width:0;overflow-x:auto;overflow-y:hidden;padding:4px 3px 14px;scroll-snap-type:x mandatory;scroll-padding-inline:8px;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}\n#listingGrid .car-card{flex:0 0 320px;width:320px;min-width:0;scroll-snap-align:start}\n#listingGrid .listing-row::-webkit-scrollbar{height:7px}\n#listingGrid .listing-row::-webkit-scrollbar-thumb{background:#42633a;border-radius:8px}\n#listingGrid .listing-row::-webkit-scrollbar-track{background:#101a14;border-radius:8px}\n#listingGrid .car-info{position:relative;overflow:visible}\n#listingGrid .card-menu-wrap{position:absolute;top:8px;right:10px;left:auto;z-index:20}\n#listingGrid .card-menu{position:absolute;top:42px;right:0;left:auto!important;width:190px;min-width:190px;max-width:min(220px,calc(100vw - 30px));max-height:min(42vh,220px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:6px;background:#101b15;border:1px solid #38513c;border-radius:9px;box-shadow:0 8px 24px #0009}\n#listingGrid .card-menu[hidden]{display:none}\n@media(max-width:700px){#listingGrid{gap:16px}#listingGrid .listing-row{gap:12px}#listingGrid .car-card{flex-basis:min(84vw,340px);width:min(84vw,340px)}}\n
 
 function makeDialog(id, title, body) {
   let dialog = document.getElementById(id);
@@ -116,13 +116,14 @@ async function refreshRows() {
   refreshBusy = true;
   const { data, error } = await db.from("listings")
     .select("id,owner_id,title,price,description,vehicle_model,color,trade_status,trade_for,featured_until,created_at,profiles(id,username,created_at,is_verified),listing_photos(storage_path)")
-    .eq("status", "published").order("created_at", { ascending: false });
+    .eq("status", "published").gte("created_at", new Date(Date.now() - 7 * 86400000).toISOString()).order("created_at", { ascending: false });
   refreshBusy = false;
   if (error) { console.warn("İlan ek özellikleri yüklenemedi:", error.message); return; }
   rows = data || [];
   decorateCards();
   applyFilters();
   sortFeatured();
+  arrangeCardRows();
 }
 function currentFilters() {
   return {
@@ -153,6 +154,22 @@ function sortFeatured() {
     Number(activeFeatured(rows.find((x) => x.id === a.dataset.enhanceId) || {})));
   cards.forEach((card) => $("#listingGrid").append(card));
 }
+
+function arrangeCardRows() {
+  const grid = $("#listingGrid");
+  if (!grid) return;
+  const cards = [...grid.querySelectorAll(".car-card")];
+  if (!cards.length) return;
+  grid.replaceChildren();
+  for (let start = 0; start < cards.length; start += 20) {
+    const row = document.createElement("div");
+    row.className = "listing-row";
+    row.setAttribute("aria-label", "Araç ilanları " + (start + 1) + "–" + Math.min(start + 20, cards.length));
+    cards.slice(start, start + 20).forEach((card) => row.append(card));
+    grid.append(row);
+  }
+}
+
 async function toggleFavorite(item, button) {
   if (!user) { alert("Favori eklemek için önce giriş yapmalısın."); $("#loginBtn").click(); return; }
   if (saved.has(item.id)) {
@@ -218,7 +235,7 @@ function decorateCards() {
   const cards = [...document.querySelectorAll("#listingGrid .car-card")];
   for (const card of cards) {
     const title = card.querySelector("h3")?.textContent || "";
-    const item = rows.find((x) => title === x.title + (x.vehicle_model ? " · " + x.vehicle_model : ""));
+    const item = rows.find((x) => x.id === card.dataset.listingId || title === x.title + (x.vehicle_model ? " · " + x.vehicle_model : ""));
     if (!item) continue;
     card.dataset.enhanceId = item.id;
     if (card.dataset.enhanced === "1") continue;
@@ -271,29 +288,17 @@ function decorateCards() {
       menu.hidden = !menu.hidden;
       menuTrigger.setAttribute("aria-expanded", String(!menu.hidden));
       if (!menu.hidden) {
-        document.body.append(menu);
-        const rect = menuTrigger.getBoundingClientRect();
-        const width = Math.min(220, window.innerWidth - 24);
-        const left = Math.max(12, Math.min(rect.left, window.innerWidth - width - 12));
-        const menuHeight = Math.min(menu.scrollHeight || 150, Math.floor(window.innerHeight * 0.55), 280);
-        const below = window.innerHeight - rect.bottom - 12;
-        const top = below >= Math.min(menuHeight, 120)
-          ? Math.min(rect.bottom + 6, window.innerHeight - menuHeight - 12)
-          : Math.max(12, rect.top - menuHeight - 6);
-        menu.style.left = left + "px";
-        menu.style.top = top + "px";
-        menu.style.width = width + "px";
-        menu.style.maxHeight = Math.min(Math.floor(window.innerHeight * 0.55), 280) + "px";
+        menu.style.maxHeight = Math.min(Math.floor(window.innerHeight * 0.42), 220) + "px";
       }
     });
     document.addEventListener("click", (event) => {
-      if (!menuWrap.contains(event.target) && !menu.contains(event.target)) {
+      if (!menuWrap.contains(event.target)) {
         menu.hidden = true;
         menuTrigger.setAttribute("aria-expanded", "false");
       }
     });
     menuWrap.append(menuTrigger, menu);
-    imageBox.append(menuWrap);
+    card.querySelector(".car-info").append(menuWrap);
     const favorite = document.createElement("button");
     favorite.className = "favorite-btn" + (saved.has(item.id) ? " active" : "");
     favorite.textContent = saved.has(item.id) ? "♥" : "♡";
@@ -601,12 +606,14 @@ const grid = $("#listingGrid");
 const observer = new MutationObserver(() => {
   decorateCards();
   applyFilters();
+  if ([...grid.children].some((child) => child.classList?.contains("car-card"))) arrangeCardRows();
 });
 observer.observe(grid, { childList:true });
 db.auth.onAuthStateChange(async () => {
   await loadUser();
   await refreshRows();
   decorateCards();
+  arrangeCardRows();
   updateNotifications();
 });
 await loadUser();
