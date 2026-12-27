@@ -140,35 +140,47 @@ alter table public.messages enable row level security;
 alter table public.user_blocks enable row level security;
 alter table public.reports enable row level security;
 
+drop policy if exists "Profiles are visible to everyone" on public.profiles;
 create policy "Profiles are visible to everyone" on public.profiles
 for select using (true);
+drop policy if exists "Users create own profile" on public.profiles;
 create policy "Users create own profile" on public.profiles
 for insert to authenticated with check (id = auth.uid());
+drop policy if exists "Users update own profile" on public.profiles;
 create policy "Users update own profile" on public.profiles
 for update to authenticated using (id = auth.uid()) with check (id = auth.uid());
 
+drop policy if exists "Published listings are public; owners see own" on public.listings;
 create policy "Published listings are public; owners see own" on public.listings
 for select using (status = 'published' or owner_id = auth.uid() or coalesce(auth.jwt()->'app_metadata'->>'role','') = 'admin');
+drop policy if exists "Signed-in users create own pending listings" on public.listings;
 create policy "Signed-in users create own pending listings" on public.listings
 for insert to authenticated with check (owner_id = auth.uid() and status = 'pending');
+drop policy if exists "Owners update own listings" on public.listings;
 create policy "Owners update own listings" on public.listings
 for update to authenticated using (owner_id = auth.uid()) with check (owner_id = auth.uid() and status in ('pending','hidden'));
+drop policy if exists "Owners delete own listings" on public.listings;
 create policy "Owners delete own listings" on public.listings
 for delete to authenticated using (owner_id = auth.uid());
 
+drop policy if exists "Photos follow listing visibility" on public.listing_photos;
 create policy "Photos follow listing visibility" on public.listing_photos
 for select using (
   exists (select 1 from public.listings l where l.id = listing_id and (l.status = 'published' or l.owner_id = auth.uid()))
 );
+drop policy if exists "Owners add listing photos" on public.listing_photos;
 create policy "Owners add listing photos" on public.listing_photos
 for insert to authenticated with check (
   owner_id = auth.uid() and exists (select 1 from public.listings l where l.id = listing_id and l.owner_id = auth.uid())
 );
+drop policy if exists "Owners remove listing photos" on public.listing_photos;
 create policy "Owners remove listing photos" on public.listing_photos
 for delete to authenticated using (owner_id = auth.uid());
 
+drop policy if exists "Conversation participants can read" on public.conversations;
 create policy "Conversation participants can read" on public.conversations
 for select to authenticated using (auth.uid() in (buyer_id, seller_id));
+drop policy if exists "Buyer starts conversation" on public.conversations;
 create policy "Buyer starts conversation" on public.conversations
 for insert to authenticated with check (
   buyer_id = auth.uid()
@@ -178,10 +190,12 @@ for insert to authenticated with check (
     (b.blocker_id = seller_id and b.blocked_id = buyer_id))
 );
 
+drop policy if exists "Participants read messages" on public.messages;
 create policy "Participants read messages" on public.messages
 for select to authenticated using (
   exists (select 1 from public.conversations c where c.id = conversation_id and auth.uid() in (c.buyer_id,c.seller_id))
 );
+drop policy if exists "Participants send messages" on public.messages;
 create policy "Participants send messages" on public.messages
 for insert to authenticated with check (
   sender_id = auth.uid()
@@ -191,11 +205,14 @@ for insert to authenticated with check (
     where c.id = conversation_id)
 );
 
+drop policy if exists "Users manage their own blocks" on public.user_blocks;
 create policy "Users manage their own blocks" on public.user_blocks
 for all to authenticated using (blocker_id = auth.uid()) with check (blocker_id = auth.uid());
 
+drop policy if exists "Users submit reports" on public.reports;
 create policy "Users submit reports" on public.reports
 for insert to authenticated with check (reporter_id = auth.uid());
+drop policy if exists "Reporters see own reports; admins see all" on public.reports;
 create policy "Reporters see own reports; admins see all" on public.reports
 for select to authenticated using (reporter_id = auth.uid() or coalesce(auth.jwt()->'app_metadata'->>'role','') = 'admin');
 
@@ -204,12 +221,15 @@ insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_typ
 values ('vehicle-photos','vehicle-photos',true,5242880,array['image/jpeg','image/png','image/webp'])
 on conflict (id) do update set public = true, file_size_limit = 5242880, allowed_mime_types = array['image/jpeg','image/png','image/webp'];
 
+drop policy if exists "Public can view vehicle photos" on storage.objects;
 create policy "Public can view vehicle photos" on storage.objects
 for select using (bucket_id = 'vehicle-photos');
+drop policy if exists "Users upload to own folder" on storage.objects;
 create policy "Users upload to own folder" on storage.objects
 for insert to authenticated with check (
   bucket_id = 'vehicle-photos' and (storage.foldername(name))[1] = auth.uid()::text
 );
+drop policy if exists "Users delete own vehicle photos" on storage.objects;
 create policy "Users delete own vehicle photos" on storage.objects
 for delete to authenticated using (
   bucket_id = 'vehicle-photos' and (storage.foldername(name))[1] = auth.uid()::text
