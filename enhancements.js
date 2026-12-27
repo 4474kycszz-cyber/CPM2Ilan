@@ -29,7 +29,7 @@ style.textContent = `
 .favorite-btn{position:absolute;right:12px;top:12px;z-index:2;border:1px solid #ffffff70;background:#07100cdd;color:#fff;border-radius:30px;padding:8px 11px;font-size:18px;cursor:pointer}
 .card-menu-wrap{position:absolute;left:12px;top:12px;z-index:5}
 .card-menu-trigger{width:36px;height:36px;border:1px solid #ffffff70;border-radius:50%;background:#07100cdd;color:#fff;font-size:22px;line-height:1;cursor:pointer}
-.card-menu{position:absolute;left:0;top:42px;min-width:150px;padding:6px;background:#101b15;border:1px solid #38513c;border-radius:9px;box-shadow:0 8px 24px #0009}
+.card-menu{position:fixed;left:0;top:0;z-index:99999;min-width:165px;padding:6px;background:#101b15;border:1px solid #38513c;border-radius:9px;box-shadow:0 8px 24px #0009}
 .card-menu[hidden]{display:none}
 .card-menu button{display:block;width:100%;padding:10px;border:0;border-radius:6px;background:transparent;color:#f3f7f2;text-align:left;cursor:pointer}
 .card-menu button:hover{background:#26392b;color:#a6ff5f}
@@ -269,9 +269,22 @@ function decorateCards() {
       event.stopPropagation();
       menu.hidden = !menu.hidden;
       menuTrigger.setAttribute("aria-expanded", String(!menu.hidden));
+      if (!menu.hidden) {
+        document.body.append(menu);
+        const rect = menuTrigger.getBoundingClientRect();
+        const width = Math.min(190, window.innerWidth - 24);
+        const left = Math.max(12, Math.min(rect.left, window.innerWidth - width - 12));
+        const estimatedHeight = 112;
+        const top = rect.bottom + estimatedHeight < window.innerHeight
+          ? rect.bottom + 6
+          : Math.max(12, rect.top - estimatedHeight - 6);
+        menu.style.left = left + "px";
+        menu.style.top = top + "px";
+        menu.style.maxWidth = width + "px";
+      }
     });
     document.addEventListener("click", (event) => {
-      if (!menuWrap.contains(event.target)) {
+      if (!menuWrap.contains(event.target) && !menu.contains(event.target)) {
         menu.hidden = true;
         menuTrigger.setAttribute("aria-expanded", "false");
       }
