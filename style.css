@@ -211,3 +211,11 @@ main, .hero, .market, .how, footer, .topbar {
   .topbar.menu-open nav button { display:block; width:100%; padding:14px 12px; border-bottom:1px solid #ffffff12; }
   .topbar.menu-open nav button:last-child { border-bottom:0; }
 }
+
+
+/* Dedicated dropdown opened by the three-line hamburger button */
+.hamburger-menu[hidden]{display:none !important;}
+.hamburger-menu{position:absolute;top:calc(100% + 8px);right:12px;z-index:20000;width:min(240px,calc(100vw - 24px));padding:8px;background:#101b15;border:1px solid #638b4e;border-radius:12px;box-shadow:0 14px 35px #000b;display:flex;flex-direction:column;gap:2px;}
+.hamburger-menu button{display:block;width:100%;padding:14px 12px;border:0;border-radius:7px;background:transparent;color:#f3f7f2;text-align:left;font:600 14px "DM Sans";cursor:pointer;}
+.hamburger-menu button:hover{background:#263b2b;color:#a6ff5f;}
+.hamburger-menu button[hidden]{display:none !important;}
