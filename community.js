@@ -9,15 +9,18 @@ async function load(){
  if(!me){feed.innerHTML='<p class="community-empty">Gönderileri görmek için giriş yapabilirsin. Paylaşım yapmak için üyelik gerekir.</p>';return;}
  const {data:blocks}=await db.from("user_blocks").select("blocked_id").eq("blocker_id",me.id);
  blocked=new Set((blocks||[]).map(x=>x.blocked_id));
- const {data:posts,error}=await db.from("community_posts").select("id,author_id,body,created_at,profiles:author_id(username),community_comments(id,author_id,body,created_at),community_likes(user_id)").order("created_at",{ascending:false}).limit(60);
- feed.replaceChildren();
+ const {data:posts,error}=await db.from("community_posts").select("id,author_id,body,created_at,community_comments(id,author_id,body,created_at),community_likes(user_id)").order("created_at",{ascending:false}).limit(60);
  if(error){feed.textContent="Topluluk yüklenemedi. Veritabanı kurulumu tamamlanmış mı kontrol et.";return;}
+ const authorIds=[...new Set((posts||[]).map(p=>p.author_id))];
+ const {data:profiles}=authorIds.length?await db.from("profiles").select("id,username").in("id",authorIds):{data:[]};
+ const profileMap=new Map((profiles||[]).map(p=>[p.id,p.username]));
+ feed.replaceChildren();
  const visible=(posts||[]).filter(p=>!blocked.has(p.author_id));
  if(!visible.length){feed.innerHTML='<p class="community-empty">Henüz gönderi yok. İlk paylaşımı sen yap!</p>';return;}
  for(const p of visible){
   const card=document.createElement("article");card.className="community-post";
   const head=document.createElement("div");head.className="community-post-head";
-  const who=document.createElement("strong");who.textContent=p.profiles?.username||"CPM2 oyuncusu";
+  const who=document.createElement("strong");who.textContent=profileMap.get(p.author_id)||"CPM2 oyuncusu";
   const date=document.createElement("small");date.textContent=new Date(p.created_at).toLocaleString("tr-TR");
   head.append(who,date);
   const body=document.createElement("p");body.textContent=p.body;
