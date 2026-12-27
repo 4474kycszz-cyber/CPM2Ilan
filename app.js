@@ -399,8 +399,10 @@ $("#adminListingSearch").addEventListener("input",e=>{const q=e.target.value.tri
 $("#adminReportSearch").addEventListener("input",e=>{const q=e.target.value.trim().toLocaleLowerCase("tr");document.querySelectorAll("#adminReports .management-item").forEach(row=>row.hidden=!row.textContent.toLocaleLowerCase("tr").includes(q));});
 
 search.addEventListener("input",renderListings); sort.addEventListener("change",renderListings);
-supabase.auth.onAuthStateChange(() => { refreshAuth(); });
+supabase.auth.onAuthStateChange(() => { refreshAuth(); refreshUnreadCount(); });
 setAuthMode("login");
 await refreshAuth();
+await refreshUnreadCount();
+setInterval(()=>{refreshUnreadCount();if($("#messagesDialog").open){if(activeConversation)loadMessages();else loadConversations();}},30000);
 await loadListings();
 
