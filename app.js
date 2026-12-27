@@ -46,13 +46,15 @@ async function loadListings() {
 async function refreshAuth() {
   const { data:{session} } = await supabase.auth.getSession();
   $("#loginBtn").textContent = session ? "Hesabım" : "Giriş yap";
-  $("#logoutBtn").hidden = !session;\n  $("#profileBtn").hidden = !session;
+  $("#logoutBtn").hidden = !session;
+  $("#profileBtn").hidden = !session;
   $("#messagesBtn").hidden = !session;
   $("#myListingsBtn").hidden = !session;
   const {data:{user}} = await supabase.auth.getUser();
   $("#adminBtn").hidden = !(user?.app_metadata?.role === "admin");
 }
-function showAuth() { loginDialog.showModal(); }\nasync function openProfile() {
+function showAuth() { loginDialog.showModal(); }
+async function openProfile() {
   const {data:{user}} = await supabase.auth.getUser();
   if (!user) { setAuthMode("login"); showAuth(); return; }
   const box = $("#profileDetails");
@@ -81,7 +83,9 @@ mainNav.querySelectorAll("a").forEach(link => link.addEventListener("click", () 
   menuBtn.setAttribute("aria-expanded", "false");
   menuBtn.setAttribute("aria-label", "Menüyü aç");
 }));
-$("#loginBtn").addEventListener("click", async () => { const {data:{session}} = await supabase.auth.getSession(); if (session) { await openProfile(); } else { setAuthMode("login"); showAuth(); } });\n$("#profileBtn").addEventListener("click", openProfile);\n$("#closeProfile").addEventListener("click", () => $("#profileDialog").close());
+$("#loginBtn").addEventListener("click", async () => { const {data:{session}} = await supabase.auth.getSession(); if (session) { await openProfile(); } else { setAuthMode("login"); showAuth(); } });
+$("#profileBtn").addEventListener("click", openProfile);
+$("#closeProfile").addEventListener("click", () => $("#profileDialog").close());
 $("#closeLogin").addEventListener("click", () => loginDialog.close());
 $("#openListing").addEventListener("click", () => openListing());
 $("#heroSell").addEventListener("click", () => openListing());
