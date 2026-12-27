@@ -49,3 +49,46 @@ end;$$;
 drop trigger if exists protect_featured_listing_trigger on public.listings;
 create trigger protect_featured_listing_trigger before update on public.listings
 for each row execute procedure public.protect_featured_listing();
+
+
+-- Kullanıcılar yalnızca kendilerine gelen mesajları okundu olarak işaretleyebilir.
+create or replace function public.protect_message_read_update()
+returns trigger language plpgsql as $$
+begin
+ if new.conversation_id is distinct from old.conversation_id
+    or new.sender_id is distinct from old.sender_id
+    or new.body is distinct from old.body
+    or new.created_at is distinct from old.created_at then
+   raise exception 'Message content cannot be edited';
+ end if;
+ if new.read_at is distinct from old.read_at then
+   if auth.uid() is null or auth.uid() = old.sender_id
+      or not exists(select 1 from public.conversations c where c.id=old.conversation_id and auth.uid() in(c.buyer_id,c.seller_id)) then
+     raise exception 'Only the recipient can mark a message as read';
+   end if;
+ end if;
+ return new;
+end; $$;
+drop trigger if exists protect_message_read_update_trigger on public.messages;
+create trigger protect_message_read_update_trigger before update on public.messages
+for each row execute procedure public.protect_message_read_update();
+
+-- Satıcı yalnızca bekleyen teklifin durumunu kabul / reddet olarak değiştirebilir.
+create or replace function public.protect_trade_offer_update()
+returns trigger language plpgsql as $$
+begin
+ if new.listing_id is distinct from old.listing_id
+    or new.buyer_id is distinct from old.buyer_id
+    or new.seller_id is distinct from old.seller_id
+    or new.offer_description is distinct from old.offer_description
+    or new.created_at is distinct from old.created_at then
+   raise exception 'Trade offer details cannot be edited';
+ end if;
+ if old.status <> 'pending' or new.status not in ('accepted','rejected') or auth.uid() <> old.seller_id then
+   raise exception 'Only the listing seller can accept or reject a pending offer';
+ end if;
+ return new;
+end; $$;
+drop trigger if exists protect_trade_offer_update_trigger on public.trade_offers;
+create trigger protect_trade_offer_update_trigger before update on public.trade_offers
+for each row execute procedure public.protect_trade_offer_update();
