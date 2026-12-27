@@ -20,33 +20,6 @@ function renderListings() {
     const card = document.createElement("article"); card.className = "car-card"; card.dataset.listingId = item.id;
     card.innerHTML = '<div class="car-image"><img loading="lazy" alt="Araç fotoğrafı"><span class="car-condition">ONAYLI İLAN</span></div><div class="car-info"><div class="car-meta"><span>CPM2 TOPLULUĞU</span><span></span></div><h3></h3><div class="car-bottom"><strong></strong><span class="seller"></span></div></div>';
 
-    const menuStyle = document.getElementById("listing-card-menu-style") || document.createElement("style");
-    menuStyle.id = "listing-card-menu-style";
-    menuStyle.textContent = ".listing-options{position:absolute;top:10px;right:10px;display:block;z-index:100000}.listing-options>button{display:flex;align-items:center;justify-content:center;width:38px;height:38px;border:1px solid #ffffff80;border-radius:9px;background:#07100cee;color:#fff;font-size:25px;line-height:1;cursor:pointer;box-shadow:0 3px 12px #0008}.listing-options-menu{position:absolute;right:0;top:42px;z-index:100001;min-width:190px;padding:6px;background:#101b15;border:1px solid #638b4e;border-radius:9px;box-shadow:0 8px 24px #000b}.listing-options-menu[hidden]{display:none}.listing-options-menu button{display:block;width:100%;padding:12px;border:0;border-radius:6px;background:transparent;color:#f3f7f2;text-align:left;font-size:14px;white-space:nowrap;cursor:pointer}.listing-options-menu button:active,.listing-options-menu button:hover{background:#263b2b}";
-    if (!menuStyle.isConnected) document.head.append(menuStyle);
-    const imageBox = card.querySelector(".car-image");
-    imageBox.style.overflow = "visible";
-    const options = document.createElement("div"); options.className = "listing-options";
-    const optionsButton = document.createElement("button"); optionsButton.type = "button"; optionsButton.textContent = "⋮"; optionsButton.setAttribute("aria-label","İlan seçenekleri");
-    const optionsMenu = document.createElement("div"); optionsMenu.className = "listing-options-menu"; optionsMenu.hidden = true;
-    const inboxItem = document.createElement("button"); inboxItem.type = "button"; inboxItem.textContent = "✉ DM kutusu";
-    inboxItem.addEventListener("click", async () => {
-      optionsMenu.hidden = true;
-      const {data:{session}} = await supabase.auth.getSession();
-      if (!session) { message("DM kutusunu açmak için giriş yapmalısın."); setAuthMode("login"); showAuth(); return; }
-      $("#messagesBtn").click();
-    });
-    const reportItem = document.createElement("button"); reportItem.type = "button"; reportItem.textContent = "⚑ İlanı şikâyet et";
-    reportItem.addEventListener("click", () => { optionsMenu.hidden = true; submitListingReport(item.id); });
-    const adminItem = document.createElement("button"); adminItem.type = "button"; adminItem.textContent = "🛡 Yönetim paneli"; adminItem.hidden = true;
-    supabase.auth.getUser().then(({data:{user}}) => { adminItem.hidden = user?.app_metadata?.role !== "admin"; });
-    adminItem.addEventListener("click", () => { optionsMenu.hidden = true; loadAdminPanel(); });
-    optionsMenu.append(inboxItem, reportItem, adminItem);
-    optionsButton.addEventListener("click", event => { event.stopPropagation(); optionsMenu.hidden = !optionsMenu.hidden; });
-    optionsMenu.addEventListener("click", event => event.stopPropagation());
-    document.addEventListener("click", () => { optionsMenu.hidden = true; });
-    options.append(optionsButton, optionsMenu); imageBox.append(options);
-
     card.querySelector("img").src = photo;
     card.querySelector(".car-meta span:last-child").textContent = new Date(item.created_at).toLocaleDateString("tr-TR");
     card.querySelector("h3").textContent = item.title + (item.vehicle_model ? " · " + item.vehicle_model : "");
@@ -78,7 +51,7 @@ async function refreshAuth() {
   $("#messagesBtn").hidden = !session;
   $("#myListingsBtn").hidden = !session;
   const {data:{user}} = await supabase.auth.getUser();
-  if ($("#adminBtn")) $("#adminBtn").hidden = true;
+  if ($("#adminBtn")) $("#adminBtn").hidden = !(user?.app_metadata?.role === "admin");
 }
 function showAuth() { loginDialog.showModal(); }
 async function openProfile() {
@@ -99,6 +72,31 @@ async function openProfile() {
 }
 
 const menuBtn = $("#menuBtn");
+const accountMenuBtn = $("#accountMenuBtn");
+const accountMenu = $("#accountMenu");
+accountMenuBtn.addEventListener("click", (event) => {
+  event.stopPropagation();
+  accountMenu.hidden = !accountMenu.hidden;
+  accountMenuBtn.setAttribute("aria-expanded", String(!accountMenu.hidden));
+});
+accountMenu.addEventListener("click", event => event.stopPropagation());
+document.addEventListener("click", () => { accountMenu.hidden = true; accountMenuBtn.setAttribute("aria-expanded","false"); });
+$("#profileBtn").addEventListener("click", () => { accountMenu.hidden = true; openProfile(); });
+$("#messagesMenuBtn").addEventListener("click", async () => {
+  accountMenu.hidden = true;
+  const {data:{session}} = await supabase.auth.getSession();
+  if (!session) { message("DM kutusunu açmak için giriş yapmalısın."); setAuthMode("login"); showAuth(); return; }
+  $("#messagesBtn").click();
+});
+$("#reportMenuBtn").addEventListener("click", () => {
+  accountMenu.hidden = true;
+  const title = prompt("Şikâyet etmek istediğin ilanın başlığını yaz:");
+  if (!title) return;
+  const found = listings.find(item => (item.title + (item.vehicle_model ? " · " + item.vehicle_model : "")).toLocaleLowerCase("tr") === title.trim().toLocaleLowerCase("tr"))
+    || listings.find(item => item.title.toLocaleLowerCase("tr").includes(title.trim().toLocaleLowerCase("tr")));
+  if (!found) { message("Bu başlıkta ilan bulunamadı. İlan başlığını kontrol et."); return; }
+  submitListingReport(found.id);
+});
 const mainNav = document.querySelector(".topbar nav");
 menuBtn.addEventListener("click", () => {
   const isOpen = document.querySelector(".topbar").classList.toggle("menu-open");
@@ -111,7 +109,7 @@ mainNav.querySelectorAll("a").forEach(link => link.addEventListener("click", () 
   menuBtn.setAttribute("aria-label", "Menüyü aç");
 }));
 $("#loginBtn").addEventListener("click", async () => { const {data:{session}} = await supabase.auth.getSession(); if (session) { await openProfile(); } else { setAuthMode("login"); showAuth(); } });
-$("#profileBtn").addEventListener("click", openProfile);
+
 $("#closeProfile").addEventListener("click", () => $("#profileDialog").close());
 $("#closeLogin").addEventListener("click", () => loginDialog.close());
 $("#openListing").addEventListener("click", () => openListing());
@@ -369,7 +367,7 @@ async function loadAdminReports(){
 async function loadAdminPanelData(){await loadAdminPanel();}
 $("#myListingsBtn").addEventListener("click",async()=>{$("#myListingsDialog").showModal();await loadMyListings();});
 $("#closeMyListings").addEventListener("click",()=>$("#myListingsDialog").close());
-if ($("#adminBtn")) $("#adminBtn").addEventListener("click", () => { document.querySelector(".topbar").classList.remove("menu-open"); menuBtn.setAttribute("aria-expanded", "false"); menuBtn.setAttribute("aria-label", "Menüyü aç"); loadAdminPanel(); });
+$("#adminBtn").addEventListener("click", () => { $("#accountMenu").hidden = true; loadAdminPanel(); });
 $("#closeAdmin").addEventListener("click",()=>$("#adminDialog").close());
 
 search.addEventListener("input",renderListings); sort.addEventListener("change",renderListings);
