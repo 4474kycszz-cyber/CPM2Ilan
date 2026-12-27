@@ -159,3 +159,26 @@ main, .hero, .market, .how, footer, .topbar {
 .hamburger-menu button{display:block;width:100%;min-height:46px;padding:14px 12px;border:0;border-radius:7px;background:transparent;color:#f3f7f2;text-align:left;font:600 14px "DM Sans";cursor:pointer;}
 .hamburger-menu button:hover{background:#263b2b;color:#a6ff5f;}
 .hamburger-menu button[hidden]{display:none !important;}
+
+
+/* Hamburger menu v4: compact, accessible, touch-friendly */
+.hamburger-menu{width:min(340px,calc(100vw - 24px));max-height:min(78vh,680px);overflow-y:auto;overscroll-behavior:contain;padding:10px;background:linear-gradient(155deg,#14231a,#09130d 80%);border:1px solid #527347;border-radius:16px;box-shadow:0 22px 65px #000c;backdrop-filter:blur(18px)}
+.menu-section{padding:5px 3px 9px}
+.menu-section+.menu-section{border-top:1px solid #ffffff16;padding-top:12px}
+.menu-section-title{padding:4px 10px 8px;color:#8da394;font:800 9px "DM Sans";letter-spacing:1.8px}
+.hamburger-menu button{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:10px 11px;border:1px solid transparent;border-radius:10px;background:transparent;color:#f3f7f2;text-align:left;cursor:pointer;transition:background .18s,border-color .18s,transform .18s}
+.hamburger-menu button:hover,.hamburger-menu button:focus-visible{background:#263b2b;border-color:#496b40;color:#c5ff9b;outline:none}
+.hamburger-menu button:active{transform:scale(.985)}
+.hamburger-menu button>span:not(.menu-icon){display:flex;flex-direction:column;gap:3px;min-width:0}
+.hamburger-menu button b{font:700 12px "DM Sans";color:inherit}
+.hamburger-menu button small{font:400 10px "DM Sans";color:#91a096}
+.menu-icon{flex:0 0 34px;width:34px;height:34px;display:grid;place-items:center;border:1px solid #3b5540;border-radius:10px;background:#17281c;color:#b8ff86;font-size:17px}
+.menu-tools{display:grid;gap:3px}
+.menu-tools>button{margin:0}
+.menu-tools .menu-icon{color:#b8ff86}
+.menu-tools em{display:inline-grid;place-items:center;min-width:18px;height:18px;margin-left:4px;padding:0 5px;border-radius:20px;background:#a6ff5f;color:#07100c;font:800 9px "DM Sans";font-style:normal}
+.menu-footer{padding:10px 10px 4px;border-top:1px solid #ffffff16;color:#8b9b90;font:700 9px "DM Sans";letter-spacing:1.2px}
+.menu-footer span{color:#a6ff5f;padding:0 4px}
+.menu-admin-section button .menu-icon{border-color:#69543b;background:#2a2117;color:#ffd18a}
+@media(max-width:520px){.hamburger-menu{right:8px;top:calc(100% + 7px);width:min(350px,calc(100vw - 16px));max-height:calc(100dvh - 86px);padding:9px}.hamburger-menu button{min-height:58px}.menu-section-title{font-size:9px}}
+@media(prefers-reduced-motion:reduce){.hamburger-menu button{transition:none}}
