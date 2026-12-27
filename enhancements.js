@@ -29,7 +29,7 @@ style.textContent = `
 .favorite-btn{position:absolute;right:12px;top:12px;z-index:2;border:1px solid #ffffff70;background:#07100cdd;color:#fff;border-radius:30px;padding:8px 11px;font-size:18px;cursor:pointer}
 .card-menu-wrap{position:absolute;left:12px;top:12px;z-index:5}
 .card-menu-trigger{width:36px;height:36px;border:1px solid #ffffff70;border-radius:50%;background:#07100cdd;color:#fff;font-size:22px;line-height:1;cursor:pointer}
-.card-menu{position:fixed;left:0;top:0;z-index:99999;min-width:165px;padding:6px;background:#101b15;border:1px solid #38513c;border-radius:9px;box-shadow:0 8px 24px #0009}
+.card-menu{position:fixed;left:0;top:0;z-index:99999;min-width:190px;max-width:calc(100vw - 24px);max-height:min(55vh,280px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:6px;background:#101b15;border:1px solid #38513c;border-radius:9px;box-shadow:0 8px 24px #0009}
 .card-menu[hidden]{display:none}
 .card-menu button{display:block;width:100%;padding:10px;border:0;border-radius:6px;background:transparent;color:#f3f7f2;text-align:left;cursor:pointer}
 .card-menu button:hover{background:#26392b;color:#a6ff5f}
@@ -61,6 +61,7 @@ style.textContent = `
 @media(max-width:700px){.enhance-filters{grid-template-columns:1fr 1fr}.enhance-filters input:first-child{grid-column:1/-1}.enhance-filters label{grid-column:1/-1}.admin-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 `;
 document.head.append(style);
+style.textContent += "\n/* Horizontal swipe carousel for vehicle cards */\n#listingGrid{\n  display:flex !important;\n  flex-wrap:nowrap !important;\n  gap:16px;\n  overflow-x:auto !important;\n  overflow-y:hidden !important;\n  padding:6px 3px 18px;\n  scroll-snap-type:x mandatory;\n  scroll-padding-inline:8px;\n  -webkit-overflow-scrolling:touch;\n  overscroll-behavior-x:contain;\n}\n#listingGrid .car-card{\n  flex:0 0 320px;\n  width:320px;\n  min-width:0;\n  scroll-snap-align:start;\n}\n#listingGrid::-webkit-scrollbar{height:7px}\n#listingGrid::-webkit-scrollbar-thumb{background:#42633a;border-radius:8px}\n#listingGrid::-webkit-scrollbar-track{background:#101a14;border-radius:8px}\n@media(max-width:700px){\n  #listingGrid{gap:12px;padding-bottom:15px}\n  #listingGrid .car-card{flex-basis:min(84vw,340px);width:min(84vw,340px)}\n}\n";
 
 function makeDialog(id, title, body) {
   let dialog = document.getElementById(id);
@@ -272,15 +273,17 @@ function decorateCards() {
       if (!menu.hidden) {
         document.body.append(menu);
         const rect = menuTrigger.getBoundingClientRect();
-        const width = Math.min(190, window.innerWidth - 24);
+        const width = Math.min(220, window.innerWidth - 24);
         const left = Math.max(12, Math.min(rect.left, window.innerWidth - width - 12));
-        const estimatedHeight = 112;
-        const top = rect.bottom + estimatedHeight < window.innerHeight
-          ? rect.bottom + 6
-          : Math.max(12, rect.top - estimatedHeight - 6);
+        const menuHeight = Math.min(menu.scrollHeight || 150, Math.floor(window.innerHeight * 0.55), 280);
+        const below = window.innerHeight - rect.bottom - 12;
+        const top = below >= Math.min(menuHeight, 120)
+          ? Math.min(rect.bottom + 6, window.innerHeight - menuHeight - 12)
+          : Math.max(12, rect.top - menuHeight - 6);
         menu.style.left = left + "px";
         menu.style.top = top + "px";
-        menu.style.maxWidth = width + "px";
+        menu.style.width = width + "px";
+        menu.style.maxHeight = Math.min(Math.floor(window.innerHeight * 0.55), 280) + "px";
       }
     });
     document.addEventListener("click", (event) => {
