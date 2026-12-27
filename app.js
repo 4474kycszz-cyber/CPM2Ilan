@@ -95,14 +95,9 @@ $("#hamburgerMessagesBtn").addEventListener("click", async () => {
   if (!session) { message("DM kutusunu açmak için giriş yapmalısın."); setAuthMode("login"); showAuth(); return; }
   $("#messagesBtn").click();
 });
-$("#hamburgerReportBtn").addEventListener("click", () => {
+$("#hamburgerReportBtn").addEventListener("click", async () => {
   closeMainMenu();
-  const title = prompt("Şikâyet etmek istediğin ilanın başlığını yaz:");
-  if (!title) return;
-  const found = listings.find(item => (item.title + (item.vehicle_model ? " · " + item.vehicle_model : "")).toLocaleLowerCase("tr") === title.trim().toLocaleLowerCase("tr"))
-    || listings.find(item => item.title.toLocaleLowerCase("tr").includes(title.trim().toLocaleLowerCase("tr")));
-  if (!found) { message("Bu başlıkta ilan bulunamadı. İlan başlığını kontrol et."); return; }
-  submitListingReport(found.id);
+  await openReportDialog();
 });
 $("#hamburgerAdminReportsBtn").addEventListener("click", async () => {
   closeMainMenu();
@@ -324,15 +319,30 @@ async function loadMyListings() {
     row.append(edit,del); box.append(row);
   }
 }
-async function submitListingReport(listingId) {
+async function openReportDialog(selectedId="") {
   const {data:{user}}=await supabase.auth.getUser();
-  if(!user){message("Şikâyet göndermek için giriş yapmalısın.");showAuth();return;}
-  const reason=prompt("Şikâyet nedenini yaz (3–500 karakter):");
-  if(reason===null)return;
-  if(reason.trim().length<3||reason.trim().length>500)return message("Şikâyet açıklaması 3–500 karakter olmalı.");
-  const {error}=await supabase.from("reports").insert({reporter_id:user.id,listing_id:listingId,reason:reason.trim(),status:"open"});
-  message(error ? "Şikâyet gönderilemedi: "+error.message : "Şikâyetin inceleme ekibine gönderildi.");
+  if(!user){message("Şikâyet göndermek için önce giriş yapmalısın.");setAuthMode("login");showAuth();return;}
+  const select=$("#reportListingSelect");
+  select.replaceChildren(new Option("İlan seç",""));
+  for(const item of listings) select.add(new Option(item.title+(item.vehicle_model?" · "+item.vehicle_model:""),item.id));
+  select.value=selectedId || "";
+  $("#reportDialog").showModal();
 }
+async function submitListingReport(listingId) { await openReportDialog(listingId); }
+$("#closeReport").addEventListener("click",()=>$("#reportDialog").close());
+$("#reportForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const form=e.currentTarget, listingId=form.elements.listing_id.value;
+  const category=form.elements.category.value, reason=form.elements.reason.value.trim();
+  if(reason.length<3||reason.length>450)return message("Açıklama 3–450 karakter olmalı.");
+  const {data:{user}}=await supabase.auth.getUser();
+  if(!user){$("#reportDialog").close();setAuthMode("login");showAuth();return;}
+  const submit=form.querySelector('button[type="submit"]');submit.disabled=true;
+  const {error}=await supabase.from("reports").insert({reporter_id:user.id,listing_id:listingId,reason:category+" — "+reason,status:"open"});
+  submit.disabled=false;
+  if(error){message("Şikâyet gönderilemedi: "+error.message);return;}
+  form.reset();$("#reportDialog").close();message("Şikâyetin yönetim ekibine gönderildi. Teşekkürler.");
+});
 async function loadAdminPanel() {
   const {data:{user}}=await supabase.auth.getUser();
   if(user?.app_metadata?.role!=="admin")return message("Bu alana erişim yetkin yok.");
@@ -341,6 +351,9 @@ async function loadAdminPanel() {
   listingsBox.textContent="İlanlar yükleniyor…"; reportsBox.textContent="Şikâyetler yükleniyor…";
   const {data:listingsData,error:listError}=await supabase.from("listings").select("id,title,price,status,owner_id").in("status",["pending","published","hidden","rejected"]).order("created_at",{ascending:false}).limit(100);
   listingsBox.replaceChildren();
+  const allRows=listingsData||[];
+  $("#adminPendingCount").textContent=allRows.filter(x=>x.status==="pending").length;
+  $("#adminPublishedCount").textContent=allRows.filter(x=>x.status==="published").length;
   if(listError) listingsBox.textContent="İlanlar alınamadı: "+listError.message;
   else if(!listingsData?.length) listingsBox.textContent="İlan bulunamadı.";
   else for(const item of listingsData){
@@ -362,7 +375,8 @@ async function loadAdminReports(){
   const {data,error}=await supabase.from("reports").select("id,reason,status,listing_id,reported_user_id,created_at").in("status",["open","reviewing"]).order("created_at",{ascending:false}).limit(100);
   box.replaceChildren();
   if(error){box.textContent="Şikâyetler alınamadı: "+error.message;return;}
-  $("#adminOpenReportsCount").textContent=(data||[]).length;\n  if(!data?.length){box.textContent="Açık şikâyet yok.";return;}
+  $("#adminOpenReportsCount").textContent=(data||[]).length;
+  if(!data?.length){box.textContent="Açık şikâyet yok.";return;}
   for(const report of data){
     const row=document.createElement("article");row.className="management-item";
     const info=document.createElement("div"),title=document.createElement("strong"),meta=document.createElement("small");
@@ -380,7 +394,9 @@ async function loadAdminPanelData(){await loadAdminPanel();}
 $("#myListingsBtn").addEventListener("click",async()=>{$("#myListingsDialog").showModal();await loadMyListings();});
 $("#closeMyListings").addEventListener("click",()=>$("#myListingsDialog").close());
 $("#adminBtn").addEventListener("click", () => { closeMainMenu(); loadAdminPanel(); });
-$("#closeAdmin").addEventListener("click",()=>$("#adminDialog").close());\n$("#adminListingSearch").addEventListener("input",e=>{const q=e.target.value.trim().toLocaleLowerCase("tr");document.querySelectorAll("#adminListings .management-item").forEach(row=>row.hidden=!row.textContent.toLocaleLowerCase("tr").includes(q));});\n$("#adminReportSearch").addEventListener("input",e=>{const q=e.target.value.trim().toLocaleLowerCase("tr");document.querySelectorAll("#adminReports .management-item").forEach(row=>row.hidden=!row.textContent.toLocaleLowerCase("tr").includes(q));});
+$("#closeAdmin").addEventListener("click",()=>$("#adminDialog").close());
+$("#adminListingSearch").addEventListener("input",e=>{const q=e.target.value.trim().toLocaleLowerCase("tr");document.querySelectorAll("#adminListings .management-item").forEach(row=>row.hidden=!row.textContent.toLocaleLowerCase("tr").includes(q));});
+$("#adminReportSearch").addEventListener("input",e=>{const q=e.target.value.trim().toLocaleLowerCase("tr");document.querySelectorAll("#adminReports .management-item").forEach(row=>row.hidden=!row.textContent.toLocaleLowerCase("tr").includes(q));});
 
 search.addEventListener("input",renderListings); sort.addEventListener("change",renderListings);
 supabase.auth.onAuthStateChange(() => { refreshAuth(); });
