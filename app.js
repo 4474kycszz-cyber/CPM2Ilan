@@ -8,7 +8,9 @@ const grid = $("#listingGrid"), search = $("#searchInput"), sort = $("#sortSelec
 const empty = $("#emptyState"), listingDialog = $("#listingDialog"), loginDialog = $("#loginDialog");
 let listings = [], authMode = "login", activeConversation = null;
 
-function message(text) { alert(text); }\nfunction setMenuUnreadCount(count) { const badge=$("#unreadMenuCount"); if(!badge)return; badge.textContent=String(count); badge.hidden=!count; }\nasync function refreshUnreadCount() { const {data:{user}}=await supabase.auth.getUser(); if(!user){setMenuUnreadCount(0);return;} const {count,error}=await supabase.from("messages").select("id",{count:"exact",head:true}).neq("sender_id",user.id).is("read_at",null); if(!error)setMenuUnreadCount(count||0); }
+function message(text) { alert(text); }
+function setMenuUnreadCount(count) { const badge=$("#unreadMenuCount"); if(!badge)return; badge.textContent=String(count); badge.hidden=!count; }
+async function refreshUnreadCount() { const {data:{user}}=await supabase.auth.getUser(); if(!user){setMenuUnreadCount(0);return;} const {count,error}=await supabase.from("messages").select("id",{count:"exact",head:true}).neq("sender_id",user.id).is("read_at",null); if(!error)setMenuUnreadCount(count||0); }
 function escapeHTML(value) { return String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 function renderListings() {
   const query = search.value.trim().toLocaleLowerCase("tr");
@@ -222,10 +224,15 @@ async function loadConversations() {
   for (const c of data) {
     const peer = c.buyer_id === user.id ? c.seller : c.buyer;
     const b = document.createElement("button"); b.className = "conversation-item";
-    b.textContent = (peer?.username || "Oyuncu") + " · " + (c.listings?.title || "İlan");
+    const name=document.createElement("strong"); name.textContent=peer?.username || "Oyuncu";
+    const listing=document.createElement("small"); listing.textContent=c.listings?.title || "İlan";
+    b.append(name,listing);
+    const {count:unread}=await supabase.from("messages").select("id",{count:"exact",head:true}).eq("conversation_id",c.id).neq("sender_id",user.id).is("read_at",null);
+    if(unread){const badge=document.createElement("em");badge.className="conversation-unread";badge.textContent=unread>9?"9+":String(unread);b.append(badge);}
     b.addEventListener("click", () => openConversation(c, peer?.username || "Oyuncu"));
     list.append(b);
   }
+  await refreshUnreadCount();
 }
 async function openConversation(c, peerName) {
   activeConversation = c.id; $("#threadTitle").textContent = peerName + " · " + (c.listings?.title || "İlan");
