@@ -39,3 +39,5 @@
 /* Trade details */
 .trade-info{margin:12px 0 0;padding:9px 10px;border:1px solid #42633a;background:#122016;border-radius:7px;color:#c9f5ae;font-size:11px;line-height:1.5;overflow-wrap:anywhere}
 #tradeForWrap[hidden]{display:none}
+
+.modal select{display:block;width:100%;margin-top:7px;background:#09120d;border:1px solid #304436;border-radius:7px;padding:12px;color:white;font:12px "DM Sans"}
