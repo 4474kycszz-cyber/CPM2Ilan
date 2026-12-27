@@ -93,6 +93,28 @@ create trigger on_auth_user_created_profile
 after insert on auth.users
 for each row execute procedure public.create_profile_for_new_user();
 
+-- Aynı şema tekrar çalıştırıldığında politika çakışmasını önle.
+drop policy if exists "Profiles are visible to everyone" on public.profiles;
+drop policy if exists "Users create own profile" on public.profiles;
+drop policy if exists "Users update own profile" on public.profiles;
+drop policy if exists "Published listings are public; owners see own" on public.listings;
+drop policy if exists "Signed-in users create own pending listings" on public.listings;
+drop policy if exists "Owners update own listings" on public.listings;
+drop policy if exists "Owners delete own listings" on public.listings;
+drop policy if exists "Photos follow listing visibility" on public.listing_photos;
+drop policy if exists "Owners add listing photos" on public.listing_photos;
+drop policy if exists "Owners remove listing photos" on public.listing_photos;
+drop policy if exists "Conversation participants can read" on public.conversations;
+drop policy if exists "Buyer starts conversation" on public.conversations;
+drop policy if exists "Participants read messages" on public.messages;
+drop policy if exists "Participants send messages" on public.messages;
+drop policy if exists "Users manage their own blocks" on public.user_blocks;
+drop policy if exists "Users submit reports" on public.reports;
+drop policy if exists "Reporters see own reports; admins see all" on public.reports;
+drop policy if exists "Public can view vehicle photos" on storage.objects;
+drop policy if exists "Users upload to own folder" on storage.objects;
+drop policy if exists "Users delete own vehicle photos" on storage.objects;
+
 -- Kullanıcı kendi rolünü admin yapamasın.
 create or replace function public.protect_profile_role()
 returns trigger language plpgsql
