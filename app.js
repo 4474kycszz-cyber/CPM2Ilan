@@ -342,7 +342,7 @@ async function loadAdminReports(){
 async function loadAdminPanelData(){await loadAdminPanel();}
 $("#myListingsBtn").addEventListener("click",async()=>{$("#myListingsDialog").showModal();await loadMyListings();});
 $("#closeMyListings").addEventListener("click",()=>$("#myListingsDialog").close());
-$("#adminBtn").addEventListener("click",loadAdminPanel);
+$("#adminBtn").addEventListener("click", () => { document.querySelector(".topbar").classList.remove("menu-open"); menuBtn.setAttribute("aria-expanded", "false"); menuBtn.setAttribute("aria-label", "Menüyü aç"); loadAdminPanel(); });
 $("#closeAdmin").addEventListener("click",()=>$("#adminDialog").close());
 grid.addEventListener("click",e=>{const b=e.target.closest(".report-listing");if(b)submitListingReport(b.dataset.listing);});
 
