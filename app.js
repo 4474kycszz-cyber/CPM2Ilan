@@ -27,6 +27,7 @@ function renderListings() {
     card.querySelector(".car-bottom strong").textContent = Number(item.price).toLocaleString("tr-TR") + " CP";
     card.querySelector(".seller").textContent = "Satıcı: " + (item.profiles?.username || "Oyuncu");
     const contact = document.createElement("button"); contact.className = "btn btn-outline contact-seller"; contact.textContent = "Satıcıya mesaj gönder"; contact.dataset.listing = item.id; contact.dataset.seller = item.profiles?.id || ""; contact.dataset.sellername = item.profiles?.username || "Satıcı"; card.querySelector(".car-info").append(contact);
+    const trade = document.createElement("p"); trade.className = "trade-info"; trade.textContent = item.trade_status ? "🔁 Takas olur: " + (item.trade_for || "Tekliflere açık") : "Satış · Takas yok"; card.querySelector(".car-info").append(trade);
     const report = document.createElement("button"); report.className = "report-listing"; report.textContent = "İlanı şikâyet et"; report.dataset.listing = item.id; card.querySelector(".car-info").append(report);
     grid.append(card);
   }
@@ -35,7 +36,7 @@ function renderListings() {
 }
 async function loadListings() {
   const { data, error } = await supabase.from("listings")
-    .select("id,owner_id,title,price,description,vehicle_model,color,created_at,profiles(id,username),listing_photos(storage_path)")
+    .select("id,owner_id,title,price,description,vehicle_model,color,trade_status,trade_for,created_at,profiles(id,username),listing_photos(storage_path)")
     .eq("status","published").order("created_at",{ascending:false});
   if (error) { console.error(error); $("#listingStatus").textContent = "BAĞLANTI BEKLENİYOR"; return; }
   listings = (data || []).map(item => ({...item, listing_photos:(item.listing_photos || []).map(p => ({...p,url:supabase.storage.from("vehicle-photos").getPublicUrl(p.storage_path).data.publicUrl}))}));
@@ -111,6 +112,9 @@ $("#listingForm").addEventListener("submit", async e => {
   const form = e.currentTarget, name = form.elements.name.value.trim(), price = Number(form.elements.price.value);
   const files = Array.from(form.elements.photo.files || []), description = form.elements.description.value.trim();
   const model = form.elements.model.value.trim(), color = form.elements.color.value.trim();
+  const tradeStatus = form.elements.trade_status.value === "true", tradeFor = form.elements.trade_for.value.trim();
+  if (tradeStatus && !tradeFor) return message("Takaslı ilan için neyle takas istediğini yaz.");
+  if (tradeFor.length > 120) return message("Takas açıklaması en fazla 120 karakter olabilir.");
   if (!files.length || files.length > 5) return message("1 ile 5 arasında fotoğraf seç.");
   if (files.some(file => !["image/jpeg","image/png","image/webp"].includes(file.type))) return message("Yalnızca JPG, PNG veya WEBP fotoğrafları kabul edilir.");
   if (files.some(file => file.size > 5 * 1024 * 1024)) return message("Her fotoğraf en fazla 5 MB olabilir.");
@@ -118,7 +122,7 @@ $("#listingForm").addEventListener("submit", async e => {
   if (!user) { listingDialog.close(); showAuth(); return; }
   const button = form.querySelector('button[type="submit"]'); button.disabled = true;
   try {
-    const {data:listing,error:listingError} = await supabase.from("listings").insert({owner_id:user.id,title:name,price,description,vehicle_model:model,color,status:"pending"}).select("id").single();
+    const {data:listing,error:listingError} = await supabase.from("listings").insert({owner_id:user.id,title:name,price,description,vehicle_model:model,color,trade_status:tradeStatus,trade_for:tradeStatus?tradeFor:null,status:"pending"}).select("id").single();
     if (listingError) throw listingError;
     const photoRows = [];
     for (const file of files) {
@@ -210,13 +214,13 @@ $("#messageForm").addEventListener("submit", async e => {
 async function loadMyListings() {
   const box = $("#myListingsList"); box.replaceChildren();
   const {data:{user}} = await supabase.auth.getUser(); if (!user) return;
-  const {data,error} = await supabase.from("listings").select("id,title,price,description,vehicle_model,color,status,created_at").eq("owner_id",user.id).order("created_at",{ascending:false});
+  const {data,error} = await supabase.from("listings").select("id,title,price,description,vehicle_model,color,trade_status,trade_for,status,created_at").eq("owner_id",user.id).order("created_at",{ascending:false});
   if (error) { box.textContent = "İlanların yüklenemedi: " + error.message; return; }
   if (!data?.length) { box.textContent = "Henüz ilan vermedin."; return; }
   for (const item of data) {
     const row = document.createElement("article"); row.className = "management-item";
     const info = document.createElement("div"); const title = document.createElement("strong"); title.textContent = item.title;
-    const meta = document.createElement("small"); meta.textContent = Number(item.price).toLocaleString("tr-TR")+" CP · "+({pending:"İncelemede",published:"Yayında",rejected:"Reddedildi",hidden:"Gizli"}[item.status]||item.status);
+    const meta = document.createElement("small"); meta.textContent = Number(item.price).toLocaleString("tr-TR")+" CP · "+(item.trade_status?"Takas: "+(item.trade_for||"Tekliflere açık"):"Takas yok")+" · "+({pending:"İncelemede",published:"Yayında",rejected:"Reddedildi",hidden:"Gizli"}[item.status]||item.status);
     info.append(title,meta); row.append(info);
     const edit = document.createElement("button"); edit.className="btn btn-outline"; edit.textContent="Düzenle";
     edit.addEventListener("click",async()=>{
@@ -225,9 +229,12 @@ async function loadMyListings() {
       const modelValue=prompt("Model / yıl:",item.vehicle_model||""); if(modelValue===null)return;
       const colorValue=prompt("Renk:",item.color||""); if(colorValue===null)return;
       const descValue=prompt("Açıklama:",item.description||""); if(descValue===null)return;
-      const titleClean=titleValue.trim(), price=Number(priceValue), model=modelValue.trim(), color=colorValue.trim(), description=descValue.trim();
-      if(titleClean.length<2||titleClean.length>60||!Number.isSafeInteger(price)||price<1||model.length>60||color.length>30||description.length>1200)return message("Girdi alanlarından biri geçersiz.");
-      const {error}=await supabase.from("listings").update({title:titleClean,price,vehicle_model:model,color,description,status:"pending"}).eq("id",item.id).eq("owner_id",user.id);
+      const tradeValue=prompt("Takas olsun mu? evet/hayır:",item.trade_status?"evet":"hayır"); if(tradeValue===null)return;
+      const tradeStatus=["evet","e","yes","y"].includes(tradeValue.trim().toLocaleLowerCase("tr"));
+      const tradeForValue=tradeStatus?prompt("Neyle takaslık?",item.trade_for||""):""; if(tradeForValue===null)return;
+      const titleClean=titleValue.trim(), price=Number(priceValue), model=modelValue.trim(), color=colorValue.trim(), description=descValue.trim(), tradeFor=tradeForValue.trim();
+      if(titleClean.length<2||titleClean.length>60||!Number.isSafeInteger(price)||price<1||model.length>60||color.length>30||description.length>1200||tradeFor.length>120||(tradeStatus&&!tradeFor))return message("Girdi alanlarından biri geçersiz.");
+      const {error}=await supabase.from("listings").update({title:titleClean,price,vehicle_model:model,color,description,trade_status:tradeStatus,trade_for:tradeStatus?tradeFor:null,status:"pending"}).eq("id",item.id).eq("owner_id",user.id);
       if(error)return message(error.message);
       message("İlan düzenlendi ve yeniden incelemeye gönderildi."); await loadMyListings(); await loadListings();
     });
