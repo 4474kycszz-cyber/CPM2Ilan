@@ -224,63 +224,7 @@ function decorateCards() {
     card.dataset.enhanced = "1";
     const imageBox = card.querySelector(".car-image");
     imageBox.style.position = "relative";
-    const menuWrap = document.createElement("div");
-    menuWrap.className = "card-menu-wrap";
-    const menuTrigger = document.createElement("button");
-    menuTrigger.className = "card-menu-trigger";
-    menuTrigger.type = "button";
-    menuTrigger.textContent = "⋮";
-    menuTrigger.setAttribute("aria-label", "İlan seçenekleri");
-    menuTrigger.setAttribute("aria-expanded", "false");
-    const menu = document.createElement("div");
-    menu.className = "card-menu";
-    menu.hidden = true;
-    const dmAction = document.createElement("button");
-    dmAction.type = "button";
-    dmAction.textContent = "✉ DM kutusu";
-    dmAction.addEventListener("click", async (event) => {
-      event.stopPropagation();
-      menu.hidden = true;
-      menuTrigger.setAttribute("aria-expanded", "false");
-      const { data: authData } = await db.auth.getUser();
-      if (!authData.user) {
-        document.getElementById("loginBtn")?.click();
-        return;
-      }
-      const inboxButton = document.getElementById("messagesBtn");
-      const inboxDialog = document.getElementById("messagesDialog");
-      if (inboxButton) inboxButton.click();
-      else if (inboxDialog && !inboxDialog.open) inboxDialog.showModal();
-      else alert("DM kutusu şu anda açılamıyor.");
-    });
-    const reportAction = document.createElement("button");
-    reportAction.type = "button";
-    reportAction.textContent = "⚑ İlanı şikâyet et";
-    reportAction.addEventListener("click", (event) => {
-      event.stopPropagation();
-      menu.hidden = true;
-      menuTrigger.setAttribute("aria-expanded", "false");
-      const reportButton = card.querySelector(".report-listing");
-      if (reportButton) reportButton.click();
-      else alert("Şikâyet bölümü şu anda kullanılamıyor.");
-    });
-    menu.append(dmAction, reportAction);
-    menuTrigger.addEventListener("click", (event) => {
-      event.stopPropagation();
-      menu.hidden = !menu.hidden;
-      menuTrigger.setAttribute("aria-expanded", String(!menu.hidden));
-      if (!menu.hidden) {
-
-      }
-    });
-    document.addEventListener("click", (event) => {
-      if (!menuWrap.contains(event.target) && !menu.contains(event.target)) {
-        menu.hidden = true;
-        menuTrigger.setAttribute("aria-expanded", "false");
-      }
-    });
-    menuWrap.append(menuTrigger, menu);
-    imageBox.append(menuWrap);
+    // Listing menu is rendered by app.js in the core card renderer.
     const favorite = document.createElement("button");
     favorite.className = "favorite-btn" + (saved.has(item.id) ? " active" : "");
     favorite.textContent = saved.has(item.id) ? "♥" : "♡";
