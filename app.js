@@ -44,7 +44,8 @@ async function loadListings() {
 async function refreshAuth() {
   const { data:{session} } = await supabase.auth.getSession();
   $("#loginBtn").textContent = session ? "Hesabım" : "Giriş yap";
-  $("#logoutBtn").hidden = !session;\n  $("#messagesBtn").hidden = !session;
+  $("#logoutBtn").hidden = !session;
+  $("#messagesBtn").hidden = !session;
 }
 function showAuth() { loginDialog.showModal(); }
 $("#loginBtn").addEventListener("click", showAuth);
@@ -94,7 +95,9 @@ $("#forgotPassword").addEventListener("click", async () => {
   const { error } = await supabase.auth.resetPasswordForEmail(email,{redirectTo:location.origin + location.pathname});
   message(error ? error.message : "Şifre yenileme bağlantısı e-posta adresine gönderildiyse gelen kutunu kontrol et.");
 });
-$("#messagesBtn").addEventListener("click", async () => { $("#messagesDialog").showModal(); await loadConversations(); });\n$("#closeMessages").addEventListener("click", () => $("#messagesDialog").close());\n$("#logoutBtn").addEventListener("click", async () => {
+$("#messagesBtn").addEventListener("click", async () => { $("#messagesDialog").showModal(); await loadConversations(); });
+$("#closeMessages").addEventListener("click", () => $("#messagesDialog").close());
+$("#logoutBtn").addEventListener("click", async () => {
   const {error} = await supabase.auth.signOut();
   if (error) message(error.message); else message("Çıkış yapıldı.");
   refreshAuth();
@@ -198,7 +201,8 @@ $("#messageForm").addEventListener("submit", async e => {
   } catch(err) { message(err.message || "Mesaj gönderilemedi."); }
   finally { send.disabled = false; }
 });
-\nsearch.addEventListener("input",renderListings); sort.addEventListener("change",renderListings);
+
+search.addEventListener("input",renderListings); sort.addEventListener("change",renderListings);
 $("#menuBtn").addEventListener("click", () => $(".topbar").classList.toggle("menu-open"));
 supabase.auth.onAuthStateChange(() => { refreshAuth(); });
 setAuthMode("login");
