@@ -93,9 +93,7 @@ $("#menuMyListingsBtn").addEventListener("click", async () => {
 });
 $("#hamburgerMessagesBtn").addEventListener("click", async () => {
   closeMainMenu();
-  const {data:{session}} = await supabase.auth.getSession();
-  if (!session) { message("DM kutusunu açmak için giriş yapmalısın."); setAuthMode("login"); showAuth(); return; }
-  $("#messagesBtn").click();
+  await openMessagesPage();
 });
 $("#hamburgerReportBtn").addEventListener("click", async () => {
   closeMainMenu();
@@ -166,8 +164,9 @@ $("#forgotPassword").addEventListener("click", async () => {
   const { error } = await supabase.auth.resetPasswordForEmail(email,{redirectTo:location.origin + location.pathname});
   message(error ? error.message : "Şifre yenileme bağlantısı e-posta adresine gönderildiyse gelen kutunu kontrol et.");
 });
-$("#messagesBtn").addEventListener("click", async () => { $("#messagesDialog").showModal(); await loadConversations(); });
-$("#closeMessages").addEventListener("click", () => $("#messagesDialog").close());
+$("#messagesBtn").addEventListener("click", async () => { await openMessagesPage(); });
+$("#closeMessages").addEventListener("click", closeMessagesPage);
+$("#menuHomeBtn").addEventListener("click", () => { closeMainMenu(); closeMessagesPage(); window.scrollTo({top:0,behavior:"smooth"}); });
 $("#logoutBtn").addEventListener("click", async () => {
   const {error} = await supabase.auth.signOut();
   if (error) message(error.message); else message("Çıkış yapıldı.");
@@ -210,6 +209,12 @@ $("#listingForm").addEventListener("submit", async e => {
   finally { button.disabled = false; }
 });
 
+async function openMessagesPage() {
+  const {data:{session}}=await supabase.auth.getSession();
+  if(!session){message("DM kutusunu açmak için önce giriş yapmalısın.");setAuthMode("login");showAuth();return;}
+  closeMainMenu(); document.body.classList.add("messages-mode"); $("#messagesPage").hidden=false; await loadConversations();
+}
+function closeMessagesPage(){ $("#messagesPage").hidden=true; document.body.classList.remove("messages-mode"); }
 async function loadConversations() {
   const list = $("#conversationList"); list.replaceChildren(); activeConversation = null;
   $("#threadTitle").textContent = "Bir konuşma seç";
@@ -220,10 +225,11 @@ async function loadConversations() {
     .select("id,buyer_id,seller_id,listing_id,created_at,listings(title),buyer:profiles!conversations_buyer_id_fkey(username),seller:profiles!conversations_seller_id_fkey(username)")
     .or("buyer_id.eq."+user.id+",seller_id.eq."+user.id).order("created_at",{ascending:false});
   if (error) { list.textContent = "Konuşmalar yüklenemedi."; console.error(error); return; }
-  if (!data?.length) { list.textContent = "Henüz mesajın yok."; return; }
+  $("#inboxConversationCount").textContent=String(data?.length||0);
+  if (!data?.length) { list.innerHTML = '<div class="inbox-empty"><span>✉</span><strong>Henüz konuşma yok</strong><small>Bir ilanın satıcısına mesaj gönderdiğinde burada görünür.</small></div>'; return; }
   for (const c of data) {
     const peer = c.buyer_id === user.id ? c.seller : c.buyer;
-    const b = document.createElement("button"); b.className = "conversation-item";
+    const b = document.createElement("button"); b.className = "conversation-item"; b.type="button"; b.dataset.conversation=c.id;
     const name=document.createElement("strong"); name.textContent=peer?.username || "Oyuncu";
     const listing=document.createElement("small"); listing.textContent=c.listings?.title || "İlan";
     b.append(name,listing);
@@ -235,7 +241,7 @@ async function loadConversations() {
   await refreshUnreadCount();
 }
 async function openConversation(c, peerName) {
-  activeConversation = c.id; $("#threadTitle").textContent = peerName + " · " + (c.listings?.title || "İlan");
+  activeConversation = c.id; $("#threadTitle").textContent = peerName; $("#threadAvatar").textContent=(peerName||"O").trim().charAt(0).toLocaleUpperCase("tr"); document.querySelectorAll(".conversation-item").forEach(el=>el.classList.toggle("active",el.dataset.conversation===c.id));
   $("#messageForm").hidden = false; await loadMessages();
 }
 async function loadMessages() {
@@ -245,7 +251,7 @@ async function loadMessages() {
   if (error) { box.textContent = "Mesajlar yüklenemedi."; return; }
   const {data:{user}} = await supabase.auth.getUser();
   if (user) await supabase.from("messages").update({read_at:new Date().toISOString()}).eq("conversation_id",activeConversation).neq("sender_id",user.id).is("read_at",null);
-  if (!data?.length) { box.textContent = "Henüz mesaj yok. İlk mesajı sen gönder."; return; }
+  if (!data?.length) { box.innerHTML = '<div class="message-empty"><span>✉</span><strong>Konuşma başladı</strong><p>İlk mesajı göndererek sohbeti başlat.</p></div>'; return; }
   for (const m of data) {
     const bubble = document.createElement("div"); bubble.className = "message-bubble" + (m.sender_id === user.id ? " mine" : "");
     const body = document.createElement("p"); body.textContent = m.body;
@@ -270,7 +276,7 @@ grid.addEventListener("click", async e => {
       const {data,error:readError} = await supabase.from("conversations").select("id,buyer_id,seller_id,listing_id,listings(title)").eq("listing_id",button.dataset.listing).eq("buyer_id",user.id).eq("seller_id",button.dataset.seller).single();
       if (readError) throw readError; found = data;
     }
-    $("#messagesDialog").showModal(); await loadConversations(); await openConversation(found,button.dataset.sellername);
+    await openMessagesPage(); await loadConversations(); await openConversation(found,button.dataset.sellername);
   } catch(err) { message(err.message || "Konuşma başlatılamadı. Engelleme ayarları kontrol edilmeli."); }
   finally { button.disabled = false; }
 });
@@ -328,28 +334,30 @@ async function loadMyListings() {
 }
 async function openReportDialog(selectedId="") {
   const {data:{user}}=await supabase.auth.getUser();
-  if(!user){message("Şikâyet göndermek için önce giriş yapmalısın.");setAuthMode("login");showAuth();return;}
-  const select=$("#reportListingSelect");
-  select.replaceChildren(new Option("İlan seç",""));
-  for(const item of listings) select.add(new Option(item.title+(item.vehicle_model?" · "+item.vehicle_model:""),item.id));
-  select.value=selectedId || "";
-  $("#reportDialog").showModal();
+  if(!user){setAuthMode("login");showAuth();return;}
+  const select=$("#reportListingSelect"); select.replaceChildren(new Option("İlan seç",""));
+  for(const item of listings) select.add(new Option(item.title+(item.vehicle_model?" · "+item.vehicle_model:""),String(item.id)));
+  if(selectedId && !Array.from(select.options).some(o=>o.value===String(selectedId))){
+    const {data:item}=await supabase.from("listings").select("id,title,vehicle_model").eq("id",selectedId).maybeSingle();
+    if(item)select.add(new Option(item.title+(item.vehicle_model?" · "+item.vehicle_model:""),String(item.id)));
+  }
+  select.value=selectedId?String(selectedId):""; $("#reportFormFeedback").textContent=""; $("#reportDialog").showModal();
 }
-async function submitListingReport(listingId) { await openReportDialog(listingId); }
+async function submitListingReport(listingId){await openReportDialog(listingId);}
 $("#closeReport").addEventListener("click",()=>$("#reportDialog").close());
 $("#reportForm").addEventListener("submit",async e=>{
-  e.preventDefault();
-  const form=e.currentTarget, listingId=form.elements.listing_id.value;
-  const category=form.elements.category.value, reason=form.elements.reason.value.trim();
-  if(reason.length<3||reason.length>450)return message("Açıklama 3–450 karakter olmalı.");
-  const {data:{user}}=await supabase.auth.getUser();
-  if(!user){$("#reportDialog").close();setAuthMode("login");showAuth();return;}
-  const submit=form.querySelector('button[type="submit"]');submit.disabled=true;
+  e.preventDefault(); const form=e.currentTarget, listingId=form.elements.namedItem("listing_id").value;
+  const category=form.elements.namedItem("category").value, reason=form.elements.namedItem("reason").value.trim(), feedback=$("#reportFormFeedback");
+  if(!listingId){feedback.textContent="Lütfen şikâyet edeceğin ilanı seç.";return;}
+  if(!category){feedback.textContent="Lütfen şikâyet konusunu seç.";return;}
+  if(reason.length<10||reason.length>450){feedback.textContent="Açıklama 10–450 karakter arasında olmalı.";return;}
+  const {data:{user}}=await supabase.auth.getUser(); if(!user){$("#reportDialog").close();setAuthMode("login");showAuth();return;}
+  const submit=form.querySelector('button[type="submit"]');submit.disabled=true;feedback.textContent="Şikâyetin gönderiliyor…";
   const {error}=await supabase.from("reports").insert({reporter_id:user.id,listing_id:listingId,reason:category+" — "+reason,status:"open"});
-  submit.disabled=false;
-  if(error){message("Şikâyet gönderilemedi: "+error.message);return;}
-  form.reset();$("#reportDialog").close();message("Şikâyetin yönetim ekibine gönderildi. Teşekkürler.");
+  submit.disabled=false; if(error){feedback.textContent="Gönderilemedi: "+error.message;return;}
+  form.reset();feedback.textContent="";$("#reportDialog").close();message("Şikâyetin başarıyla yönetim ekibine iletildi.");
 });
+
 async function loadAdminPanel() {
   const {data:{user}}=await supabase.auth.getUser();
   if(user?.app_metadata?.role!=="admin")return message("Bu alana erişim yetkin yok.");
@@ -410,6 +418,6 @@ supabase.auth.onAuthStateChange(() => { refreshAuth(); refreshUnreadCount(); });
 setAuthMode("login");
 await refreshAuth();
 await refreshUnreadCount();
-setInterval(()=>{refreshUnreadCount();if($("#messagesDialog").open){if(activeConversation)loadMessages();else loadConversations();}},30000);
+setInterval(()=>{refreshUnreadCount();if(!$("#messagesPage").hidden){if(activeConversation)loadMessages();else loadConversations();}},30000);
 await loadListings();
 
