@@ -84,7 +84,7 @@ accountMenu.addEventListener("click", event => event.stopPropagation());
 document.addEventListener("click", () => { accountMenu.hidden = true; accountMenuBtn.setAttribute("aria-expanded","false"); });
 const mainNav = document.querySelector("#mainNav");
 function closeMainMenu() {
-  document.querySelector(".topbar").classList.remove("menu-open");
+  $("#hamburgerMenu").hidden = true;
   menuBtn.setAttribute("aria-expanded", "false");
   menuBtn.setAttribute("aria-label", "Menüyü aç");
 }
@@ -109,11 +109,15 @@ $("#hamburgerAdminReportsBtn").addEventListener("click", async () => {
   document.querySelector("#adminReports")?.scrollIntoView({behavior:"smooth",block:"start"});
 });
 
-menuBtn.addEventListener("click", () => {
-  const isOpen = document.querySelector(".topbar").classList.toggle("menu-open");
-  menuBtn.setAttribute("aria-expanded", String(isOpen));
-  menuBtn.setAttribute("aria-label", isOpen ? "Menüyü kapat" : "Menüyü aç");
+menuBtn.addEventListener("click", (event) => {
+  event.stopPropagation();
+  const menu = $("#hamburgerMenu");
+  menu.hidden = !menu.hidden;
+  menuBtn.setAttribute("aria-expanded", String(!menu.hidden));
+  menuBtn.setAttribute("aria-label", menu.hidden ? "Menüyü aç" : "Menüyü kapat");
 });
+$("#hamburgerMenu").addEventListener("click", event => event.stopPropagation());
+document.addEventListener("click", () => closeMainMenu());
 
 $("#loginBtn").addEventListener("click", async () => { const {data:{session}} = await supabase.auth.getSession(); if (session) { await openProfile(); } else { setAuthMode("login"); showAuth(); } });
 
