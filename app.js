@@ -26,7 +26,7 @@ function renderListings() {
     metaLine.textContent = [item.color, "CPM2 TOPLULUĞU"].filter(Boolean).join(" · ");
     card.querySelector(".car-bottom strong").textContent = Number(item.price).toLocaleString("tr-TR") + " CP";
     card.querySelector(".seller").textContent = "Satıcı: " + (item.profiles?.username || "Oyuncu");
-    const contact = document.createElement("button"); contact.className = "btn btn-outline contact-seller"; contact.textContent = "Satıcıya mesaj gönder"; contact.dataset.listing = item.id; contact.dataset.seller = item.profiles?.id || ""; contact.dataset.sellername = item.profiles?.username || "Satıcı"; card.querySelector(".car-info").append(contact);
+    const contact = document.createElement("button"); contact.className = "btn btn-outline contact-seller"; contact.textContent = "Satıcıya mesaj gönder"; contact.dataset.listing = item.id; contact.dataset.seller = item.profiles?.id || ""; contact.dataset.sellername = item.profiles?.username || "Satıcı"; card.querySelector(".car-info").append(contact);\n    const report = document.createElement("button"); report.className = "report-listing"; report.textContent = "İlanı şikâyet et"; report.dataset.listing = item.id; card.querySelector(".car-info").append(report);
     grid.append(card);
   }
   empty.hidden = rows.length > 0;
@@ -46,6 +46,9 @@ async function refreshAuth() {
   $("#loginBtn").textContent = session ? "Hesabım" : "Giriş yap";
   $("#logoutBtn").hidden = !session;
   $("#messagesBtn").hidden = !session;
+  $("#myListingsBtn").hidden = !session;
+  const {data:{user}} = await supabase.auth.getUser();
+  $("#adminBtn").hidden = !(user?.app_metadata?.role === "admin");
 }
 function showAuth() { loginDialog.showModal(); }
 $("#loginBtn").addEventListener("click", showAuth);
@@ -202,7 +205,97 @@ $("#messageForm").addEventListener("submit", async e => {
   finally { send.disabled = false; }
 });
 
-search.addEventListener("input",renderListings); sort.addEventListener("change",renderListings);
+
+async function loadMyListings() {
+  const box = $("#myListingsList"); box.replaceChildren();
+  const {data:{user}} = await supabase.auth.getUser(); if (!user) return;
+  const {data,error} = await supabase.from("listings").select("id,title,price,status,created_at").eq("owner_id",user.id).order("created_at",{ascending:false});
+  if (error) { box.textContent = "İlanların yüklenemedi: " + error.message; return; }
+  if (!data?.length) { box.textContent = "Henüz ilan vermedin."; return; }
+  for (const item of data) {
+    const row = document.createElement("article"); row.className = "management-item";
+    const info = document.createElement("div"); const title = document.createElement("strong"); title.textContent = item.title;
+    const meta = document.createElement("small"); meta.textContent = Number(item.price).toLocaleString("tr-TR")+" CP · "+({pending:"İncelemede",published:"Yayında",rejected:"Reddedildi",hidden:"Gizli"}[item.status]||item.status);
+    info.append(title,meta); row.append(info);
+    const edit = document.createElement("button"); edit.className="btn btn-outline"; edit.textContent="Düzenle";
+    edit.addEventListener("click",async()=>{
+      const titleValue=prompt("İlan başlığı:",item.title); if(titleValue===null)return;
+      const priceValue=prompt("Fiyat (CP):",String(item.price)); if(priceValue===null)return;
+      const titleClean=titleValue.trim(), price=Number(priceValue);
+      if(titleClean.length<2||titleClean.length>60||!Number.isSafeInteger(price)||price<1)return message("Başlık veya fiyat geçersiz.");
+      const {error}=await supabase.from("listings").update({title:titleClean,price,status:"pending"}).eq("id",item.id).eq("owner_id",user.id);
+      if(error)return message(error.message);
+      message("İlan düzenlendi ve yeniden incelemeye gönderildi."); await loadMyListings(); await loadListings();
+    });
+    const del=document.createElement("button"); del.className="btn btn-danger"; del.textContent="Sil";
+    del.addEventListener("click",async()=>{
+      if(!confirm("Bu ilanı ve fotoğraf kayıtlarını silmek istiyor musun?"))return;
+      const {error}=await supabase.from("listings").delete().eq("id",item.id).eq("owner_id",user.id);
+      if(error)return message(error.message);
+      await loadMyListings(); await loadListings();
+    });
+    row.append(edit,del); box.append(row);
+  }
+}
+async function submitListingReport(listingId) {
+  const {data:{user}}=await supabase.auth.getUser();
+  if(!user){message("Şikâyet göndermek için giriş yapmalısın.");showAuth();return;}
+  const reason=prompt("Şikâyet nedenini yaz (3–500 karakter):");
+  if(reason===null)return;
+  if(reason.trim().length<3||reason.trim().length>500)return message("Şikâyet açıklaması 3–500 karakter olmalı.");
+  const {error}=await supabase.from("reports").insert({reporter_id:user.id,listing_id:listingId,reason:reason.trim()});
+  message(error ? "Şikâyet gönderilemedi: "+error.message : "Şikâyetin inceleme ekibine gönderildi.");
+}
+async function loadAdminPanel() {
+  const {data:{user}}=await supabase.auth.getUser();
+  if(user?.app_metadata?.role!=="admin")return message("Bu alana erişim yetkin yok.");
+  $("#adminDialog").showModal();
+  const listingsBox=$("#adminListings"),reportsBox=$("#adminReports");
+  listingsBox.textContent="İlanlar yükleniyor…"; reportsBox.textContent="Şikâyetler yükleniyor…";
+  const {data:listingsData,error:listError}=await supabase.from("listings").select("id,title,price,status,owner_id").in("status",["pending","published","hidden","rejected"]).order("created_at",{ascending:false}).limit(100);
+  listingsBox.replaceChildren();
+  if(listError) listingsBox.textContent="İlanlar alınamadı: "+listError.message;
+  else if(!listingsData?.length) listingsBox.textContent="İlan bulunamadı.";
+  else for(const item of listingsData){
+    const row=document.createElement("article");row.className="management-item";
+    const info=document.createElement("div"),title=document.createElement("strong"),meta=document.createElement("small");
+    title.textContent=item.title;meta.textContent=Number(item.price).toLocaleString("tr-TR")+" CP · "+item.status;info.append(title,meta);row.append(info);
+    for(const [label,status] of [["Yayınla","published"],["Gizle","hidden"],["Reddet","rejected"]]){
+      const b=document.createElement("button");b.className="btn "+(status==="published"?"btn-primary":"btn-outline");b.textContent=label;
+      b.addEventListener("click",async()=>{
+        const {error}=await supabase.from("listings").update({status}).eq("id",item.id);
+        if(error)message("Durum değiştirilemedi: "+error.message);else{message("İlan durumu güncellendi.");await loadAdminPanelData();}
+      });row.append(b);
+    }listingsBox.append(row);
+  }
+  await loadAdminReports();
+}
+async function loadAdminReports(){
+  const box=$("#adminReports");box.textContent="Şikâyetler yükleniyor…";
+  const {data,error}=await supabase.from("reports").select("id,reason,status,listing_id,reported_user_id,created_at").in("status",["open","reviewing"]).order("created_at",{ascending:false}).limit(100);
+  box.replaceChildren();
+  if(error){box.textContent="Şikâyetler alınamadı: "+error.message;return;}
+  if(!data?.length){box.textContent="Açık şikâyet yok.";return;}
+  for(const report of data){
+    const row=document.createElement("article");row.className="management-item";
+    const info=document.createElement("div"),title=document.createElement("strong"),meta=document.createElement("small");
+    title.textContent=report.reason;meta.textContent="İlan: "+(report.listing_id||"—")+" · "+report.status;info.append(title,meta);row.append(info);
+    for(const [label,status] of [["İnceleniyor","reviewing"],["Çözüldü","resolved"],["Geçersiz","dismissed"]]){
+      const b=document.createElement("button");b.className="btn btn-outline";b.textContent=label;
+      b.addEventListener("click",async()=>{
+        const {error}=await supabase.from("reports").update({status}).eq("id",report.id);
+        if(error)message("Şikâyet güncellenemedi: "+error.message);else await loadAdminReports();
+      });row.append(b);
+    }box.append(row);
+  }
+}
+async function loadAdminPanelData(){await loadAdminPanel();}
+$("#myListingsBtn").addEventListener("click",async()=>{$("#myListingsDialog").showModal();await loadMyListings();});
+$("#closeMyListings").addEventListener("click",()=>$("#myListingsDialog").close());
+$("#adminBtn").addEventListener("click",loadAdminPanel);
+$("#closeAdmin").addEventListener("click",()=>$("#adminDialog").close());
+grid.addEventListener("click",e=>{const b=e.target.closest(".report-listing");if(b)submitListingReport(b.dataset.listing);});
+\nsearch.addEventListener("input",renderListings); sort.addEventListener("change",renderListings);
 $("#menuBtn").addEventListener("click", () => $(".topbar").classList.toggle("menu-open"));
 supabase.auth.onAuthStateChange(() => { refreshAuth(); });
 setAuthMode("login");
