@@ -47,7 +47,6 @@ async function refreshAuth() {
   const { data:{session} } = await supabase.auth.getSession();
   $("#loginBtn").textContent = session ? "Hesabım" : "Giriş yap";
   $("#logoutBtn").hidden = !session;
-  $("#profileBtn").hidden = !session;
   $("#messagesBtn").hidden = !session;
   $("#myListingsBtn").hidden = !session;
   const {data:{user}} = await supabase.auth.getUser();
@@ -83,7 +82,6 @@ accountMenuBtn.addEventListener("click", (event) => {
 });
 accountMenu.addEventListener("click", event => event.stopPropagation());
 document.addEventListener("click", () => { accountMenu.hidden = true; accountMenuBtn.setAttribute("aria-expanded","false"); });
-$("#profileBtn").addEventListener("click", () => { accountMenu.hidden = true; openProfile(); });
 $("#messagesMenuBtn").addEventListener("click", async () => {
   accountMenu.hidden = true;
   const {data:{session}} = await supabase.auth.getSession();
