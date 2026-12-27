@@ -201,3 +201,62 @@ main, .hero, .market, .how, footer, .topbar {
 .admin-search-label input{display:block;width:100%;margin-top:6px;padding:11px;background:#09120d;border:1px solid #304436;border-radius:8px;color:#fff}
 .management-item[hidden]{display:none!important}
 @media(max-width:520px){.admin-stats{gap:6px}.admin-stats>div{padding:10px 7px}.admin-stats strong{font-size:18px}.admin-stats small{font-size:9px}}
+
+/* Dedicated DM page and redesigned report form */
+body.messages-mode{overflow:hidden!important}
+body.messages-mode>main,body.messages-mode>footer{display:none!important}
+.messages-page{min-height:calc(100dvh - 76px);max-width:1180px;margin:0 auto;padding:38px 24px 54px;color:#f2f7f2}
+.messages-page[hidden]{display:none!important}
+.messages-page-head{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:24px}
+.messages-page-head h1{font:700 clamp(28px,5vw,42px) "Space Grotesk";margin:8px 0 4px;letter-spacing:-1.5px}
+.messages-page-head p{margin:0;color:#91a398;font-size:13px}
+.messages-workspace{display:grid;grid-template-columns:minmax(245px,320px) minmax(0,1fr);gap:16px;min-height:clamp(480px,70dvh,720px)}
+.inbox-column,.thread-panel{min-width:0;border:1px solid #2b4131;border-radius:18px;background:linear-gradient(155deg,#14231a,#09120d 82%);overflow:hidden}
+.inbox-heading{height:62px;padding:0 18px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff12;font:700 14px "Space Grotesk"}
+.inbox-heading span{display:grid;place-items:center;min-width:25px;height:25px;padding:0 7px;border-radius:20px;background:#243b29;color:#b8ff86;font-size:11px}
+.conversation-list{padding:12px;max-height:calc(70dvh - 65px);overflow:auto}
+.conversation-item{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:5px;width:100%;padding:15px 44px 15px 14px;margin:0 0 8px;border:1px solid transparent;border-radius:12px;background:#101d15;color:#eff6ef;text-align:left;cursor:pointer}
+.conversation-item strong{font:700 13px "DM Sans"}
+.conversation-item small{font:400 11px "DM Sans";color:#91a398}
+.conversation-item:hover,.conversation-item.active{border-color:#638b4e;background:#1b3020}
+.conversation-unread{position:absolute;right:12px;top:50%;transform:translateY(-50%);display:grid;place-items:center;min-width:21px;height:21px;padding:0 6px;border-radius:20px;background:#a6ff5f;color:#07100c;font-size:10px;font-weight:800}
+.thread-panel{display:flex;flex-direction:column;min-height:0}
+.thread-top{height:72px;flex:0 0 72px;display:flex;align-items:center;gap:12px;padding:0 20px;border-bottom:1px solid #ffffff12}
+.thread-avatar{width:40px;height:40px;display:grid;place-items:center;border-radius:13px;background:#253d2a;color:#b8ff86;font:700 17px "Space Grotesk"}
+.thread-top .thread-title{font:700 14px "Space Grotesk";border:0;padding:0}
+.thread-top small{display:block;margin-top:4px;color:#819286;font-size:10px}
+.message-list{flex:1;min-height:330px;max-height:none;overflow:auto;display:flex;flex-direction:column;gap:11px;padding:22px}
+.message-bubble{max-width:min(78%,520px);padding:12px 14px;border:1px solid #304436;border-radius:15px 15px 15px 4px;background:#17271d}
+.message-bubble.mine{align-self:flex-end;border-color:#527344;border-radius:15px 15px 4px 15px;background:#254027}
+.message-bubble p{font:400 13px/1.6 "DM Sans";white-space:pre-wrap}
+.message-bubble small{font-size:9px;color:#9eafa2}
+.message-form{display:flex;gap:10px;padding:15px 18px;border-top:1px solid #ffffff12}
+.message-form input{flex:1;min-width:0;margin:0;padding:14px 16px;border-radius:13px;background:#09120d;border:1px solid #304436;color:white;font:13px "DM Sans"}
+.message-form button{padding:0 20px;border-radius:12px}
+.message-empty,.inbox-empty{min-height:260px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;color:#91a398;padding:25px}
+.message-empty>span,.inbox-empty>span{width:54px;height:54px;display:grid;place-items:center;border:1px solid #3b5940;border-radius:18px;background:#17291d;color:#b8ff86;font-size:24px}
+.message-empty strong,.inbox-empty strong{color:#edf5ed;font:700 15px "Space Grotesk"}
+.message-empty p,.inbox-empty small{max-width:300px;margin:0;color:#91a398;font-size:11px;line-height:1.6}
+.report-modal{width:min(500px,calc(100% - 24px));padding:30px}
+.report-heading-icon{width:44px;height:44px;display:grid;place-items:center;margin:0 0 15px;border:1px solid #70513a;border-radius:14px;background:#2a2117;color:#ffd18a;font-size:20px}
+.report-modal label{display:block;margin:16px 0 7px;color:#dce8dd;font-size:11px;font-weight:700}
+.report-modal label small{color:#91a398;font-weight:400}
+.report-modal select,.report-modal textarea{display:block;width:100%;margin:0;padding:13px;background:#09120d;border:1px solid #304436;border-radius:10px;color:#f4f7f4;font:12px/1.5 "DM Sans"}
+.report-modal textarea{resize:vertical;min-height:115px}
+.report-modal select:focus,.report-modal textarea:focus{outline:2px solid #a6ff5f55;border-color:#a6ff5f}
+.report-feedback{min-height:18px;margin:9px 0 0;color:#ffbd91;font-size:11px}
+.report-privacy{margin:14px 0 0;color:#819286;font-size:10px;text-align:center}
+@media(max-width:700px){
+ .messages-page{padding:24px 12px 30px;min-height:calc(100dvh - 66px)}
+ .messages-page-head{align-items:flex-start;flex-direction:column}
+ .messages-page-head .btn{width:100%}
+ .messages-workspace{grid-template-columns:minmax(0,1fr);min-height:0;gap:12px}
+ .inbox-column{max-height:220px}
+ .conversation-list{max-height:155px}
+ .thread-panel{min-height:440px}
+ .message-list{min-height:280px;padding:15px}
+ .message-bubble{max-width:88%}
+ .message-form{padding:12px}
+ .message-form button{padding:0 13px}
+ .report-modal{padding:23px 18px}
+}
