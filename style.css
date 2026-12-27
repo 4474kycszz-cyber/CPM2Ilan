@@ -315,3 +315,6 @@ body.messages-mode>main,body.messages-mode>footer{display:none!important}
 .community-comment-form input{flex:1}
 .community-empty{padding:28px;text-align:center;color:#91a096;background:#101b15;border:1px dashed #38513c;border-radius:12px}
 @media(max-width:700px){.community-section{padding:40px 16px 54px}.community-post{padding:14px}.community-post-head{align-items:flex-start;flex-direction:column;gap:4px}.community-comment-form{flex-direction:column}}
+
+.message-delete{display:block;margin:6px 0 0 auto;padding:4px 7px;border:0;border-radius:6px;background:#ffffff12;color:#aab9ad;font:10px "DM Sans";cursor:pointer}
+.message-delete:hover{background:#5b2929;color:#fff}
