@@ -259,6 +259,7 @@ async function loadMessages() {
     bubble.append(body,time); box.append(bubble);
   }
   box.scrollTop = box.scrollHeight;
+  await refreshUnreadCount();
 }
 grid.addEventListener("click", async e => {
   const button = e.target.closest(".contact-seller"); if (!button) return;
@@ -276,7 +277,7 @@ grid.addEventListener("click", async e => {
       const {data,error:readError} = await supabase.from("conversations").select("id,buyer_id,seller_id,listing_id,listings(title)").eq("listing_id",button.dataset.listing).eq("buyer_id",user.id).eq("seller_id",button.dataset.seller).single();
       if (readError) throw readError; found = data;
     }
-    await openMessagesPage(); await loadConversations(); await openConversation(found,button.dataset.sellername);
+    await openMessagesPage(); await openConversation(found,button.dataset.sellername);
   } catch(err) { message(err.message || "Konuşma başlatılamadı. Engelleme ayarları kontrol edilmeli."); }
   finally { button.disabled = false; }
 });
