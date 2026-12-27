@@ -78,6 +78,17 @@ function closeMainMenu() {
   menuBtn.setAttribute("aria-expanded", "false");
   menuBtn.setAttribute("aria-label", "Menüyü aç");
 }
+
+$("#menuProfileBtn").addEventListener("click", () => {
+  closeMainMenu();
+  $("#loginBtn").click();
+});
+$("#menuMyListingsBtn").addEventListener("click", async () => {
+  closeMainMenu();
+  const {data:{session}} = await supabase.auth.getSession();
+  if (!session) { setAuthMode("login"); showAuth(); return; }
+  $("#myListingsBtn").click();
+});
 $("#hamburgerMessagesBtn").addEventListener("click", async () => {
   closeMainMenu();
   const {data:{session}} = await supabase.auth.getSession();
