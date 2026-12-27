@@ -27,7 +27,7 @@ style.textContent = `
 .enhance-toolbar .btn{padding:9px 12px}
 .enhance-badge{display:inline-flex;align-items:center;gap:4px;color:#a6ff5f;font-size:10px;font-weight:800}
 .favorite-btn{position:absolute;right:12px;top:12px;z-index:2;border:1px solid #ffffff70;background:#07100cdd;color:#fff;border-radius:30px;padding:8px 11px;font-size:18px;cursor:pointer}
-.car-info{position:relative;overflow:visible}\n.card-menu-wrap{position:absolute;right:0;top:0;z-index:20}
+.car-card{position:relative;overflow:visible}\n.card-menu-wrap{position:absolute;right:12px;top:12px;z-index:50}
 .card-menu-trigger{width:36px;height:36px;border:1px solid #ffffff70;border-radius:50%;background:#07100cdd;color:#fff;font-size:22px;line-height:1;cursor:pointer}
 .card-menu{position:absolute;right:0;top:40px;z-index:9999;min-width:175px;max-width:min(82vw,220px);padding:6px;background:#101b15;border:1px solid #38513c;border-radius:9px;box-shadow:0 8px 24px #0009;max-height:42vh;overflow:auto}
 .card-menu[hidden]{display:none}
@@ -280,7 +280,7 @@ function decorateCards() {
       }
     });
     menuWrap.append(menuTrigger, menu);
-    card.querySelector(".car-info")?.append(menuWrap);
+    card.append(menuWrap);
     const favorite = document.createElement("button");
     favorite.className = "favorite-btn" + (saved.has(item.id) ? " active" : "");
     favorite.textContent = saved.has(item.id) ? "♥" : "♡";
