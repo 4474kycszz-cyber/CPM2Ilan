@@ -52,7 +52,7 @@ async function refreshAuth() {
   const {data:{user}} = await supabase.auth.getUser();
   const isAdmin = user?.app_metadata?.role === "admin";
   if ($("#adminBtn")) $("#adminBtn").hidden = !isAdmin;
-  if ($("#adminReportsMenuBtn")) $("#adminReportsMenuBtn").hidden = !isAdmin;
+  if ($("#hamburgerAdminReportsBtn")) $("#hamburgerAdminReportsBtn").hidden = !isAdmin;
 }
 function showAuth() { loginDialog.showModal(); }
 async function openProfile() {
@@ -82,14 +82,20 @@ accountMenuBtn.addEventListener("click", (event) => {
 });
 accountMenu.addEventListener("click", event => event.stopPropagation());
 document.addEventListener("click", () => { accountMenu.hidden = true; accountMenuBtn.setAttribute("aria-expanded","false"); });
-$("#messagesMenuBtn").addEventListener("click", async () => {
-  accountMenu.hidden = true;
+const mainNav = document.querySelector("#mainNav");
+function closeMainMenu() {
+  document.querySelector(".topbar").classList.remove("menu-open");
+  menuBtn.setAttribute("aria-expanded", "false");
+  menuBtn.setAttribute("aria-label", "Menüyü aç");
+}
+$("#hamburgerMessagesBtn").addEventListener("click", async () => {
+  closeMainMenu();
   const {data:{session}} = await supabase.auth.getSession();
   if (!session) { message("DM kutusunu açmak için giriş yapmalısın."); setAuthMode("login"); showAuth(); return; }
   $("#messagesBtn").click();
 });
-$("#reportMenuBtn").addEventListener("click", () => {
-  accountMenu.hidden = true;
+$("#hamburgerReportBtn").addEventListener("click", () => {
+  closeMainMenu();
   const title = prompt("Şikâyet etmek istediğin ilanın başlığını yaz:");
   if (!title) return;
   const found = listings.find(item => (item.title + (item.vehicle_model ? " · " + item.vehicle_model : "")).toLocaleLowerCase("tr") === title.trim().toLocaleLowerCase("tr"))
@@ -97,17 +103,18 @@ $("#reportMenuBtn").addEventListener("click", () => {
   if (!found) { message("Bu başlıkta ilan bulunamadı. İlan başlığını kontrol et."); return; }
   submitListingReport(found.id);
 });
+$("#hamburgerAdminReportsBtn").addEventListener("click", async () => {
+  closeMainMenu();
+  await loadAdminPanel();
+  document.querySelector("#adminReports")?.scrollIntoView({behavior:"smooth",block:"start"});
+});
 const mainNav = document.querySelector(".topbar nav");
 menuBtn.addEventListener("click", () => {
   const isOpen = document.querySelector(".topbar").classList.toggle("menu-open");
   menuBtn.setAttribute("aria-expanded", String(isOpen));
   menuBtn.setAttribute("aria-label", isOpen ? "Menüyü kapat" : "Menüyü aç");
 });
-mainNav.querySelectorAll("a").forEach(link => link.addEventListener("click", () => {
-  document.querySelector(".topbar").classList.remove("menu-open");
-  menuBtn.setAttribute("aria-expanded", "false");
-  menuBtn.setAttribute("aria-label", "Menüyü aç");
-}));
+
 $("#loginBtn").addEventListener("click", async () => { const {data:{session}} = await supabase.auth.getSession(); if (session) { await openProfile(); } else { setAuthMode("login"); showAuth(); } });
 
 $("#closeProfile").addEventListener("click", () => $("#profileDialog").close());
