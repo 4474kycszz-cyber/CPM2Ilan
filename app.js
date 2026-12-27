@@ -38,7 +38,10 @@ function renderListings() {
     });
     const reportItem = document.createElement("button"); reportItem.type = "button"; reportItem.textContent = "⚑ İlanı şikâyet et";
     reportItem.addEventListener("click", () => { optionsMenu.hidden = true; submitListingReport(item.id); });
-    optionsMenu.append(inboxItem, reportItem);
+    const adminItem = document.createElement("button"); adminItem.type = "button"; adminItem.textContent = "🛡 Yönetim paneli"; adminItem.hidden = true;
+    supabase.auth.getUser().then(({data:{user}}) => { adminItem.hidden = user?.app_metadata?.role !== "admin"; });
+    adminItem.addEventListener("click", () => { optionsMenu.hidden = true; loadAdminPanel(); });
+    optionsMenu.append(inboxItem, reportItem, adminItem);
     optionsButton.addEventListener("click", event => { event.stopPropagation(); optionsMenu.hidden = !optionsMenu.hidden; });
     optionsMenu.addEventListener("click", event => event.stopPropagation());
     document.addEventListener("click", () => { optionsMenu.hidden = true; });
@@ -75,7 +78,7 @@ async function refreshAuth() {
   $("#messagesBtn").hidden = !session;
   $("#myListingsBtn").hidden = !session;
   const {data:{user}} = await supabase.auth.getUser();
-  $("#adminBtn").hidden = !(user?.app_metadata?.role === "admin");
+  if ($("#adminBtn")) $("#adminBtn").hidden = true;
 }
 function showAuth() { loginDialog.showModal(); }
 async function openProfile() {
@@ -366,7 +369,7 @@ async function loadAdminReports(){
 async function loadAdminPanelData(){await loadAdminPanel();}
 $("#myListingsBtn").addEventListener("click",async()=>{$("#myListingsDialog").showModal();await loadMyListings();});
 $("#closeMyListings").addEventListener("click",()=>$("#myListingsDialog").close());
-$("#adminBtn").addEventListener("click", () => { document.querySelector(".topbar").classList.remove("menu-open"); menuBtn.setAttribute("aria-expanded", "false"); menuBtn.setAttribute("aria-label", "Menüyü aç"); loadAdminPanel(); });
+if ($("#adminBtn")) $("#adminBtn").addEventListener("click", () => { document.querySelector(".topbar").classList.remove("menu-open"); menuBtn.setAttribute("aria-expanded", "false"); menuBtn.setAttribute("aria-label", "Menüyü aç"); loadAdminPanel(); });
 $("#closeAdmin").addEventListener("click",()=>$("#adminDialog").close());
 
 search.addEventListener("input",renderListings); sort.addEventListener("change",renderListings);
