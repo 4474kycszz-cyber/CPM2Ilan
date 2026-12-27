@@ -73,16 +73,6 @@ async function openProfile() {
 }
 
 const menuBtn = $("#menuBtn");
-const accountMenuBtn = $("#accountMenuBtn");
-const accountMenu = $("#accountMenu");
-accountMenuBtn.addEventListener("click", (event) => {
-  event.stopPropagation();
-  accountMenu.hidden = !accountMenu.hidden;
-  accountMenuBtn.setAttribute("aria-expanded", String(!accountMenu.hidden));
-});
-accountMenu.addEventListener("click", event => event.stopPropagation());
-document.addEventListener("click", () => { accountMenu.hidden = true; accountMenuBtn.setAttribute("aria-expanded","false"); });
-const mainNav = document.querySelector("#mainNav");
 function closeMainMenu() {
   $("#hamburgerMenu").hidden = true;
   menuBtn.setAttribute("aria-expanded", "false");
@@ -378,7 +368,7 @@ async function loadAdminReports(){
 async function loadAdminPanelData(){await loadAdminPanel();}
 $("#myListingsBtn").addEventListener("click",async()=>{$("#myListingsDialog").showModal();await loadMyListings();});
 $("#closeMyListings").addEventListener("click",()=>$("#myListingsDialog").close());
-$("#adminBtn").addEventListener("click", () => { $("#accountMenu").hidden = true; loadAdminPanel(); });
+$("#adminBtn").addEventListener("click", () => { closeMainMenu(); loadAdminPanel(); });
 $("#closeAdmin").addEventListener("click",()=>$("#adminDialog").close());
 
 search.addEventListener("input",renderListings); sort.addEventListener("change",renderListings);
