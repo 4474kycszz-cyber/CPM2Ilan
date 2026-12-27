@@ -35,3 +35,7 @@
 .btn-danger{background:#48251f;color:#ffe2dc;border:1px solid #814238}
 .management-item .btn{padding:8px 10px;font-size:10px}
 @media(max-width:600px){.management-item{align-items:stretch}.management-item>div{flex-basis:100%}.management-item .btn{flex:1}.management-modal{padding:20px}}
+
+/* Trade details */
+.trade-info{margin:12px 0 0;padding:9px 10px;border:1px solid #42633a;background:#122016;border-radius:7px;color:#c9f5ae;font-size:11px;line-height:1.5;overflow-wrap:anywhere}
+#tradeForWrap[hidden]{display:none}
