@@ -199,3 +199,15 @@ main, .hero, .market, .how, footer, .topbar {
   .menu-btn{flex:0 0 38px !important;margin-left:0;}
 }
 
+
+/* Hamburger navigation: keep the menu visible when expanded (overrides mobile nav display:none). */
+@media (max-width: 800px) {
+  .topbar.menu-open nav { display:flex !important; }
+}
+.topbar nav button { border:0; background:transparent; color:#a9b5ad; font:600 13px "DM Sans"; cursor:pointer; padding:8px 0; text-align:left; }
+.topbar nav button:hover { color:var(--green); }
+.topbar nav button[hidden] { display:none !important; }
+@media (max-width: 800px) {
+  .topbar.menu-open nav button { display:block; width:100%; padding:14px 12px; border-bottom:1px solid #ffffff12; }
+  .topbar.menu-open nav button:last-child { border-bottom:0; }
+}
