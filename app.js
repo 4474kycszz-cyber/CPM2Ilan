@@ -375,7 +375,6 @@ async function loadAdminPanelData(){await loadAdminPanel();}
 $("#myListingsBtn").addEventListener("click",async()=>{$("#myListingsDialog").showModal();await loadMyListings();});
 $("#closeMyListings").addEventListener("click",()=>$("#myListingsDialog").close());
 $("#adminBtn").addEventListener("click", () => { $("#accountMenu").hidden = true; loadAdminPanel(); });
-$("#adminReportsMenuBtn").addEventListener("click", async () => { $("#accountMenu").hidden = true; await loadAdminPanel(); document.querySelector("#adminReports")?.scrollIntoView({behavior:"smooth",block:"start"}); });
 $("#closeAdmin").addEventListener("click",()=>$("#adminDialog").close());
 
 search.addEventListener("input",renderListings); sort.addEventListener("change",renderListings);
