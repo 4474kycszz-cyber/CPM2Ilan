@@ -6,7 +6,7 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 const $ = (s) => document.querySelector(s);
 const grid = $("#listingGrid"), search = $("#searchInput"), sort = $("#sortSelect");
 const empty = $("#emptyState"), listingDialog = $("#listingDialog"), loginDialog = $("#loginDialog");
-let listings = [], authMode = "login";
+let listings = [], authMode = "login", activeConversation = null;
 
 function message(text) { alert(text); }
 function escapeHTML(value) { return String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
@@ -33,7 +33,7 @@ function renderListings() {
 }
 async function loadListings() {
   const { data, error } = await supabase.from("listings")
-    .select("id,title,price,description,vehicle_model,color,created_at,profiles(username),listing_photos(storage_path)")
+    .select("id,owner_id,title,price,description,vehicle_model,color,created_at,profiles(id,username),listing_photos(storage_path)")
     .eq("status","published").order("created_at",{ascending:false});
   if (error) { console.error(error); $("#listingStatus").textContent = "BAĞLANTI BEKLENİYOR"; return; }
   listings = (data || []).map(item => ({...item, listing_photos:(item.listing_photos || []).map(p => ({...p,url:supabase.storage.from("vehicle-photos").getPublicUrl(p.storage_path).data.publicUrl}))}));
@@ -43,7 +43,7 @@ async function loadListings() {
 async function refreshAuth() {
   const { data:{session} } = await supabase.auth.getSession();
   $("#loginBtn").textContent = session ? "Hesabım" : "Giriş yap";
-  $("#logoutBtn").hidden = !session;
+  $("#logoutBtn").hidden = !session;\n  $("#messagesBtn").hidden = !session;
 }
 function showAuth() { loginDialog.showModal(); }
 $("#loginBtn").addEventListener("click", showAuth);
@@ -93,7 +93,7 @@ $("#forgotPassword").addEventListener("click", async () => {
   const { error } = await supabase.auth.resetPasswordForEmail(email,{redirectTo:location.origin + location.pathname});
   message(error ? error.message : "Şifre yenileme bağlantısı e-posta adresine gönderildiyse gelen kutunu kontrol et.");
 });
-$("#logoutBtn").addEventListener("click", async () => {
+$("#messagesBtn").addEventListener("click", async () => { $("#messagesDialog").showModal(); await loadConversations(); });\n$("#closeMessages").addEventListener("click", () => $("#messagesDialog").close());\n$("#logoutBtn").addEventListener("click", async () => {
   const {error} = await supabase.auth.signOut();
   if (error) message(error.message); else message("Çıkış yapıldı.");
   refreshAuth();
@@ -127,7 +127,77 @@ $("#listingForm").addEventListener("submit", async e => {
   } catch(err) { message(err.message || "İlan gönderilemedi."); }
   finally { button.disabled = false; }
 });
-search.addEventListener("input",renderListings); sort.addEventListener("change",renderListings);
+
+async function loadConversations() {
+  const list = $("#conversationList"); list.replaceChildren(); activeConversation = null;
+  $("#threadTitle").textContent = "Bir konuşma seç";
+  $("#messageList").textContent = "Bir konuşma seçerek mesajları görüntüle.";
+  $("#messageForm").hidden = true;
+  const {data:{user}} = await supabase.auth.getUser(); if (!user) return;
+  const {data,error} = await supabase.from("conversations")
+    .select("id,buyer_id,seller_id,listing_id,created_at,listings(title),buyer:profiles!conversations_buyer_id_fkey(username),seller:profiles!conversations_seller_id_fkey(username)")
+    .or("buyer_id.eq."+user.id+",seller_id.eq."+user.id).order("created_at",{ascending:false});
+  if (error) { list.textContent = "Konuşmalar yüklenemedi."; console.error(error); return; }
+  if (!data?.length) { list.textContent = "Henüz mesajın yok."; return; }
+  for (const c of data) {
+    const peer = c.buyer_id === user.id ? c.seller : c.buyer;
+    const b = document.createElement("button"); b.className = "conversation-item";
+    b.textContent = (peer?.username || "Oyuncu") + " · " + (c.listings?.title || "İlan");
+    b.addEventListener("click", () => openConversation(c, peer?.username || "Oyuncu"));
+    list.append(b);
+  }
+}
+async function openConversation(c, peerName) {
+  activeConversation = c.id; $("#threadTitle").textContent = peerName + " · " + (c.listings?.title || "İlan");
+  $("#messageForm").hidden = false; await loadMessages();
+}
+async function loadMessages() {
+  if (!activeConversation) return;
+  const box = $("#messageList"); box.replaceChildren();
+  const {data,error} = await supabase.from("messages").select("id,sender_id,body,created_at").eq("conversation_id",activeConversation).order("created_at",{ascending:true});
+  if (error) { box.textContent = "Mesajlar yüklenemedi."; return; }
+  const {data:{user}} = await supabase.auth.getUser();
+  if (!data?.length) { box.textContent = "Henüz mesaj yok. İlk mesajı sen gönder."; return; }
+  for (const m of data) {
+    const bubble = document.createElement("div"); bubble.className = "message-bubble" + (m.sender_id === user.id ? " mine" : "");
+    const body = document.createElement("p"); body.textContent = m.body;
+    const time = document.createElement("small"); time.textContent = new Date(m.created_at).toLocaleString("tr-TR");
+    bubble.append(body,time); box.append(bubble);
+  }
+  box.scrollTop = box.scrollHeight;
+}
+grid.addEventListener("click", async e => {
+  const button = e.target.closest(".contact-seller"); if (!button) return;
+  const {data:{user}} = await supabase.auth.getUser();
+  if (!user) { message("Satıcıya mesaj göndermek için önce giriş yapmalısın."); showAuth(); return; }
+  if (user.id === button.dataset.seller) return message("Kendi ilanına mesaj gönderemezsin.");
+  button.disabled = true;
+  try {
+    const {data:conversation,error} = await supabase.from("conversations")
+      .upsert({listing_id:button.dataset.listing,buyer_id:user.id,seller_id:button.dataset.seller},{onConflict:"listing_id,buyer_id,seller_id",ignoreDuplicates:true})
+      .select("id,buyer_id,seller_id,listing_id,listings(title)").maybeSingle();
+    if (error) throw error;
+    let found = conversation;
+    if (!found) {
+      const {data,error:readError} = await supabase.from("conversations").select("id,buyer_id,seller_id,listing_id,listings(title)").eq("listing_id",button.dataset.listing).eq("buyer_id",user.id).eq("seller_id",button.dataset.seller).single();
+      if (readError) throw readError; found = data;
+    }
+    $("#messagesDialog").showModal(); await loadConversations(); await openConversation(found,button.dataset.sellername);
+  } catch(err) { message(err.message || "Konuşma başlatılamadı. Engelleme ayarları kontrol edilmeli."); }
+  finally { button.disabled = false; }
+});
+$("#messageForm").addEventListener("submit", async e => {
+  e.preventDefault(); if (!activeConversation) return;
+  const form = e.currentTarget, body = form.elements.body.value.trim(); if (!body) return;
+  const {data:{user}} = await supabase.auth.getUser();
+  const send = form.querySelector("button"); send.disabled = true;
+  try {
+    const {error} = await supabase.from("messages").insert({conversation_id:activeConversation,sender_id:user.id,body});
+    if (error) throw error; form.reset(); await loadMessages();
+  } catch(err) { message(err.message || "Mesaj gönderilemedi."); }
+  finally { send.disabled = false; }
+});
+\nsearch.addEventListener("input",renderListings); sort.addEventListener("change",renderListings);
 $("#menuBtn").addEventListener("click", () => $(".topbar").classList.toggle("menu-open"));
 supabase.auth.onAuthStateChange(() => { refreshAuth(); });
 setAuthMode("login");
