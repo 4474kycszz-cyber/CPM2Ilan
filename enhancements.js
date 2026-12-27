@@ -27,6 +27,12 @@ style.textContent = `
 .enhance-toolbar .btn{padding:9px 12px}
 .enhance-badge{display:inline-flex;align-items:center;gap:4px;color:#a6ff5f;font-size:10px;font-weight:800}
 .favorite-btn{position:absolute;right:12px;top:12px;z-index:2;border:1px solid #ffffff70;background:#07100cdd;color:#fff;border-radius:30px;padding:8px 11px;font-size:18px;cursor:pointer}
+.card-menu-wrap{position:absolute;left:12px;top:12px;z-index:5}
+.card-menu-trigger{width:36px;height:36px;border:1px solid #ffffff70;border-radius:50%;background:#07100cdd;color:#fff;font-size:22px;line-height:1;cursor:pointer}
+.card-menu{position:absolute;left:0;top:42px;min-width:150px;padding:6px;background:#101b15;border:1px solid #38513c;border-radius:9px;box-shadow:0 8px 24px #0009}
+.card-menu[hidden]{display:none}
+.card-menu button{display:block;width:100%;padding:10px;border:0;border-radius:6px;background:transparent;color:#f3f7f2;text-align:left;cursor:pointer}
+.card-menu button:hover{background:#26392b;color:#a6ff5f}
 .favorite-btn.active{color:#a6ff5f;border-color:#a6ff5f}
 .profile-link{background:none;border:0;color:#a6ff5f;text-decoration:underline;padding:0;cursor:pointer;font:inherit}
 .featured-tag{position:absolute;right:12px;bottom:12px;background:#a6ff5f;color:#07100c;border-radius:5px;padding:6px 8px;font-size:9px;font-weight:800}
@@ -218,6 +224,42 @@ function decorateCards() {
     card.dataset.enhanced = "1";
     const imageBox = card.querySelector(".car-image");
     imageBox.style.position = "relative";
+    const menuWrap = document.createElement("div");
+    menuWrap.className = "card-menu-wrap";
+    const menuTrigger = document.createElement("button");
+    menuTrigger.className = "card-menu-trigger";
+    menuTrigger.type = "button";
+    menuTrigger.textContent = "⋮";
+    menuTrigger.setAttribute("aria-label", "İlan seçenekleri");
+    menuTrigger.setAttribute("aria-expanded", "false");
+    const menu = document.createElement("div");
+    menu.className = "card-menu";
+    menu.hidden = true;
+    const dmAction = document.createElement("button");
+    dmAction.type = "button";
+    dmAction.textContent = "✉ DM gönder";
+    dmAction.addEventListener("click", (event) => {
+      event.stopPropagation();
+      menu.hidden = true;
+      menuTrigger.setAttribute("aria-expanded", "false");
+      const contactButton = card.querySelector(".contact-seller");
+      if (contactButton) contactButton.click();
+      else alert("Mesaj özelliği şu anda kullanılamıyor.");
+    });
+    menu.append(dmAction);
+    menuTrigger.addEventListener("click", (event) => {
+      event.stopPropagation();
+      menu.hidden = !menu.hidden;
+      menuTrigger.setAttribute("aria-expanded", String(!menu.hidden));
+    });
+    document.addEventListener("click", (event) => {
+      if (!menuWrap.contains(event.target)) {
+        menu.hidden = true;
+        menuTrigger.setAttribute("aria-expanded", "false");
+      }
+    });
+    menuWrap.append(menuTrigger, menu);
+    imageBox.append(menuWrap);
     const favorite = document.createElement("button");
     favorite.className = "favorite-btn" + (saved.has(item.id) ? " active" : "");
     favorite.textContent = saved.has(item.id) ? "♥" : "♡";
