@@ -51,7 +51,6 @@ function renderListings() {
     card.querySelector(".seller").textContent = "Satıcı: " + (item.profiles?.username || "Oyuncu");
     const contact = document.createElement("button"); contact.className = "btn btn-outline contact-seller"; contact.textContent = "Satıcıya mesaj gönder"; contact.dataset.listing = item.id; contact.dataset.seller = item.profiles?.id || ""; contact.dataset.sellername = item.profiles?.username || "Satıcı"; card.querySelector(".car-info").append(contact);
     const trade = document.createElement("p"); trade.className = "trade-info"; trade.textContent = item.trade_status ? "🔁 Takas olur: " + (item.trade_for || "Tekliflere açık") : "Satış · Takas yok"; card.querySelector(".car-info").append(trade);
-    const report = document.createElement("button"); report.className = "report-listing"; report.textContent = "İlanı şikâyet et"; report.dataset.listing = item.id; card.querySelector(".car-info").append(report);
     grid.append(card);
   }
   empty.hidden = rows.length > 0;
