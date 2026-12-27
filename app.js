@@ -21,7 +21,9 @@ function renderListings() {
     card.innerHTML = '<div class="car-image"><img loading="lazy" alt="Araç fotoğrafı"><span class="car-condition">ONAYLI İLAN</span></div><div class="car-info"><div class="car-meta"><span>CPM2 TOPLULUĞU</span><span></span></div><h3></h3><div class="car-bottom"><strong></strong><span class="seller"></span></div></div>';
     card.querySelector("img").src = photo;
     card.querySelector(".car-meta span:last-child").textContent = new Date(item.created_at).toLocaleDateString("tr-TR");
-    card.querySelector("h3").textContent = item.title;
+    card.querySelector("h3").textContent = item.title + (item.vehicle_model ? " · " + item.vehicle_model : "");
+    const metaLine = card.querySelector(".car-meta span:first-child");
+    metaLine.textContent = [item.color, "CPM2 TOPLULUĞU"].filter(Boolean).join(" · ");
     card.querySelector(".car-bottom strong").textContent = Number(item.price).toLocaleString("tr-TR") + " CP";
     card.querySelector(".seller").textContent = "Satıcı: " + (item.profiles?.username || "Oyuncu");
     grid.append(card);
@@ -31,7 +33,7 @@ function renderListings() {
 }
 async function loadListings() {
   const { data, error } = await supabase.from("listings")
-    .select("id,title,price,description,vehicle_model,created_at,profiles(username),listing_photos(storage_path)")
+    .select("id,title,price,description,vehicle_model,color,created_at,profiles(username),listing_photos(storage_path)")
     .eq("status","published").order("created_at",{ascending:false});
   if (error) { console.error(error); $("#listingStatus").textContent = "BAĞLANTI BEKLENİYOR"; return; }
   listings = (data || []).map(item => ({...item, listing_photos:(item.listing_photos || []).map(p => ({...p,url:supabase.storage.from("vehicle-photos").getPublicUrl(p.storage_path).data.publicUrl}))}));
@@ -99,23 +101,29 @@ $("#logoutBtn").addEventListener("click", async () => {
 $("#listingForm").addEventListener("submit", async e => {
   e.preventDefault();
   const form = e.currentTarget, name = form.elements.name.value.trim(), price = Number(form.elements.price.value);
-  const file = form.elements.photo.files[0], description = form.elements.description.value.trim();
-  if (!file || !["image/jpeg","image/png","image/webp"].includes(file.type)) return message("JPG, PNG veya WEBP formatında fotoğraf seç.");
-  if (file.size > 5 * 1024 * 1024) return message("Fotoğraf en fazla 5 MB olabilir.");
+  const files = Array.from(form.elements.photo.files || []), description = form.elements.description.value.trim();
+  const model = form.elements.model.value.trim(), color = form.elements.color.value.trim();
+  if (!files.length || files.length > 5) return message("1 ile 5 arasında fotoğraf seç.");
+  if (files.some(file => !["image/jpeg","image/png","image/webp"].includes(file.type))) return message("Yalnızca JPG, PNG veya WEBP fotoğrafları kabul edilir.");
+  if (files.some(file => file.size > 5 * 1024 * 1024)) return message("Her fotoğraf en fazla 5 MB olabilir.");
   const {data:{user}} = await supabase.auth.getUser();
   if (!user) { listingDialog.close(); showAuth(); return; }
   const button = form.querySelector('button[type="submit"]'); button.disabled = true;
   try {
-    const {data:listing,error:listingError} = await supabase.from("listings").insert({owner_id:user.id,title:name,price,description,status:"pending"}).select("id").single();
+    const {data:listing,error:listingError} = await supabase.from("listings").insert({owner_id:user.id,title:name,price,description,vehicle_model:model,color,status:"pending"}).select("id").single();
     if (listingError) throw listingError;
-    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g,"_").slice(-80);
-    const path = user.id + "/" + listing.id + "/" + crypto.randomUUID() + "-" + safeName;
-    const {error:uploadError} = await supabase.storage.from("vehicle-photos").upload(path,file,{contentType:file.type,upsert:false});
-    if (uploadError) { await supabase.from("listings").delete().eq("id",listing.id); throw uploadError; }
-    const {error:photoError} = await supabase.from("listing_photos").insert({listing_id:listing.id,owner_id:user.id,storage_path:path});
+    const photoRows = [];
+    for (const file of files) {
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g,"_").slice(-80);
+      const path = user.id + "/" + listing.id + "/" + crypto.randomUUID() + "-" + safeName;
+      const {error:uploadError} = await supabase.storage.from("vehicle-photos").upload(path,file,{contentType:file.type,upsert:false});
+      if (uploadError) throw uploadError;
+      photoRows.push({listing_id:listing.id,owner_id:user.id,storage_path:path});
+    }
+    const {error:photoError} = await supabase.from("listing_photos").insert(photoRows);
     if (photoError) throw photoError;
     form.reset(); listingDialog.close();
-    message("İlanın incelemeye gönderildi. Yönetici onayından sonra yayına alınacak.");
+    message("İlanın ve " + files.length + " fotoğrafın incelemeye gönderildi. Yönetici onayından sonra yayına alınacak.");
   } catch(err) { message(err.message || "İlan gönderilemedi."); }
   finally { button.disabled = false; }
 });
