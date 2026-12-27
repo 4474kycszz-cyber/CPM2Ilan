@@ -19,6 +19,30 @@ function renderListings() {
     const photo = item.listing_photos?.[0]?.url || "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=900&q=80";
     const card = document.createElement("article"); card.className = "car-card"; card.dataset.listingId = item.id;
     card.innerHTML = '<div class="car-image"><img loading="lazy" alt="Araç fotoğrafı"><span class="car-condition">ONAYLI İLAN</span></div><div class="car-info"><div class="car-meta"><span>CPM2 TOPLULUĞU</span><span></span></div><h3></h3><div class="car-bottom"><strong></strong><span class="seller"></span></div></div>';
+
+    const menuStyle = document.getElementById("listing-card-menu-style") || document.createElement("style");
+    menuStyle.id = "listing-card-menu-style";
+    menuStyle.textContent = ".car-image{position:relative;overflow:visible!important}.listing-options{position:absolute!important;right:56px!important;left:auto!important;top:12px!important;z-index:99999!important}.listing-options>button{display:flex;align-items:center;justify-content:center;width:38px;height:38px;border:1px solid #ffffff80;border-radius:50%;background:#07100c;color:#fff;font-size:23px;line-height:1;cursor:pointer}.listing-options-menu{position:absolute;right:0;top:43px;z-index:100000;min-width:175px;padding:6px;background:#101b15;border:1px solid #38513c;border-radius:9px;box-shadow:0 8px 24px #0009}.listing-options-menu[hidden]{display:none}.listing-options-menu button{display:block;width:100%;padding:11px;border:0;border-radius:6px;background:transparent;color:#f3f7f2;text-align:left;font-size:13px;white-space:nowrap}";
+    if (!menuStyle.isConnected) document.head.append(menuStyle);
+    const imageBox = card.querySelector(".car-image");
+    const options = document.createElement("div"); options.className = "listing-options";
+    const optionsButton = document.createElement("button"); optionsButton.type = "button"; optionsButton.textContent = "⋮"; optionsButton.setAttribute("aria-label","İlan seçenekleri");
+    const optionsMenu = document.createElement("div"); optionsMenu.className = "listing-options-menu"; optionsMenu.hidden = true;
+    const inboxItem = document.createElement("button"); inboxItem.type = "button"; inboxItem.textContent = "✉ DM kutusu";
+    inboxItem.addEventListener("click", async () => {
+      optionsMenu.hidden = true;
+      const {data:{session}} = await supabase.auth.getSession();
+      if (!session) { message("DM kutusunu açmak için giriş yapmalısın."); showAuth(); return; }
+      $("#messagesBtn").click();
+    });
+    const reportItem = document.createElement("button"); reportItem.type = "button"; reportItem.textContent = "⚑ İlanı şikâyet et";
+    reportItem.addEventListener("click", () => { optionsMenu.hidden = true; submitListingReport(item.id); });
+    optionsMenu.append(inboxItem, reportItem);
+    optionsButton.addEventListener("click", event => { event.stopPropagation(); optionsMenu.hidden = !optionsMenu.hidden; });
+    optionsMenu.addEventListener("click", event => event.stopPropagation());
+    document.addEventListener("click", () => { optionsMenu.hidden = true; });
+    options.append(optionsButton, optionsMenu); imageBox.append(options);
+
     card.querySelector("img").src = photo;
     card.querySelector(".car-meta span:last-child").textContent = new Date(item.created_at).toLocaleDateString("tr-TR");
     card.querySelector("h3").textContent = item.title + (item.vehicle_model ? " · " + item.vehicle_model : "");
