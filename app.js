@@ -108,7 +108,7 @@ $("#hamburgerAdminReportsBtn").addEventListener("click", async () => {
   await loadAdminPanel();
   document.querySelector("#adminReports")?.scrollIntoView({behavior:"smooth",block:"start"});
 });
-const mainNav = document.querySelector(".topbar nav");
+
 menuBtn.addEventListener("click", () => {
   const isOpen = document.querySelector(".topbar").classList.toggle("menu-open");
   menuBtn.setAttribute("aria-expanded", String(isOpen));
