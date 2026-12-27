@@ -237,14 +237,20 @@ function decorateCards() {
     menu.hidden = true;
     const dmAction = document.createElement("button");
     dmAction.type = "button";
-    dmAction.textContent = "✉ DM gönder";
+    dmAction.textContent = "✉ DM kutusu";
     dmAction.addEventListener("click", (event) => {
       event.stopPropagation();
       menu.hidden = true;
       menuTrigger.setAttribute("aria-expanded", "false");
-      const contactButton = card.querySelector(".contact-seller");
-      if (contactButton) contactButton.click();
-      else alert("Mesaj özelliği şu anda kullanılamıyor.");
+      const inboxButton = document.getElementById("messagesBtn");
+      if (!user) {
+        const loginButton = document.getElementById("loginBtn");
+        if (loginButton) loginButton.click();
+        else alert("DM kutusunu açmak için önce giriş yapmalısın.");
+        return;
+      }
+      if (inboxButton) inboxButton.click();
+      else alert("DM kutusu şu anda açılamıyor.");
     });
     menu.append(dmAction);
     menuTrigger.addEventListener("click", (event) => {
