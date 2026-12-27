@@ -53,6 +53,7 @@ async function refreshAuth() {
   const isAdmin = user?.app_metadata?.role === "admin";
   if ($("#adminBtn")) $("#adminBtn").hidden = !isAdmin;
   if ($("#adminReportsMenuBtn")) $("#adminReportsMenuBtn").hidden = !isAdmin;
+  if ($("#hamburgerAdminReportsBtn")) $("#hamburgerAdminReportsBtn").hidden = !isAdmin;
 }
 function showAuth() { loginDialog.showModal(); }
 async function openProfile() {
@@ -103,11 +104,33 @@ menuBtn.addEventListener("click", () => {
   menuBtn.setAttribute("aria-expanded", String(isOpen));
   menuBtn.setAttribute("aria-label", isOpen ? "Menüyü kapat" : "Menüyü aç");
 });
-mainNav.querySelectorAll("a").forEach(link => link.addEventListener("click", () => {
+function closeHamburgerMenu() {
   document.querySelector(".topbar").classList.remove("menu-open");
   menuBtn.setAttribute("aria-expanded", "false");
   menuBtn.setAttribute("aria-label", "Menüyü aç");
-}));
+}
+async function openHamburgerMessages() {
+  closeHamburgerMenu();
+  const {data:{session}} = await supabase.auth.getSession();
+  if (!session) { message("DM kutusunu açmak için giriş yapmalısın."); setAuthMode("login"); showAuth(); return; }
+  $("#messagesBtn").click();
+}
+function openHamburgerReport() {
+  closeHamburgerMenu();
+  const title = prompt("Şikâyet etmek istediğin ilanın başlığını yaz:");
+  if (!title) return;
+  const found = listings.find(item => (item.title + (item.vehicle_model ? " · " + item.vehicle_model : "")).toLocaleLowerCase("tr") === title.trim().toLocaleLowerCase("tr"))
+    || listings.find(item => item.title.toLocaleLowerCase("tr").includes(title.trim().toLocaleLowerCase("tr")));
+  if (!found) { message("Bu başlıkta ilan bulunamadı. İlan başlığını kontrol et."); return; }
+  submitListingReport(found.id);
+}
+$("#hamburgerMessagesBtn").addEventListener("click", openHamburgerMessages);
+$("#hamburgerReportBtn").addEventListener("click", openHamburgerReport);
+$("#hamburgerAdminReportsBtn").addEventListener("click", async () => {
+  closeHamburgerMenu();
+  await loadAdminPanel();
+  document.querySelector("#adminReports")?.scrollIntoView({behavior:"smooth",block:"start"});
+});
 $("#loginBtn").addEventListener("click", async () => { const {data:{session}} = await supabase.auth.getSession(); if (session) { await openProfile(); } else { setAuthMode("login"); showAuth(); } });
 
 $("#closeProfile").addEventListener("click", () => $("#profileDialog").close());
