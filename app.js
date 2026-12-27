@@ -8,7 +8,7 @@ const grid = $("#listingGrid"), search = $("#searchInput"), sort = $("#sortSelec
 const empty = $("#emptyState"), listingDialog = $("#listingDialog"), loginDialog = $("#loginDialog");
 let listings = [], authMode = "login", activeConversation = null;
 
-function message(text) { alert(text); }
+function message(text) { alert(text); }\nfunction setMenuUnreadCount(count) { const badge=$("#unreadMenuCount"); if(!badge)return; badge.textContent=String(count); badge.hidden=!count; }\nasync function refreshUnreadCount() { const {data:{user}}=await supabase.auth.getUser(); if(!user){setMenuUnreadCount(0);return;} const {count,error}=await supabase.from("messages").select("id",{count:"exact",head:true}).neq("sender_id",user.id).is("read_at",null); if(!error)setMenuUnreadCount(count||0); }
 function escapeHTML(value) { return String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 function renderListings() {
   const query = search.value.trim().toLocaleLowerCase("tr");
@@ -362,7 +362,7 @@ async function loadAdminReports(){
   const {data,error}=await supabase.from("reports").select("id,reason,status,listing_id,reported_user_id,created_at").in("status",["open","reviewing"]).order("created_at",{ascending:false}).limit(100);
   box.replaceChildren();
   if(error){box.textContent="Şikâyetler alınamadı: "+error.message;return;}
-  if(!data?.length){box.textContent="Açık şikâyet yok.";return;}
+  $("#adminOpenReportsCount").textContent=(data||[]).length;\n  if(!data?.length){box.textContent="Açık şikâyet yok.";return;}
   for(const report of data){
     const row=document.createElement("article");row.className="management-item";
     const info=document.createElement("div"),title=document.createElement("strong"),meta=document.createElement("small");
@@ -380,7 +380,7 @@ async function loadAdminPanelData(){await loadAdminPanel();}
 $("#myListingsBtn").addEventListener("click",async()=>{$("#myListingsDialog").showModal();await loadMyListings();});
 $("#closeMyListings").addEventListener("click",()=>$("#myListingsDialog").close());
 $("#adminBtn").addEventListener("click", () => { closeMainMenu(); loadAdminPanel(); });
-$("#closeAdmin").addEventListener("click",()=>$("#adminDialog").close());
+$("#closeAdmin").addEventListener("click",()=>$("#adminDialog").close());\n$("#adminListingSearch").addEventListener("input",e=>{const q=e.target.value.trim().toLocaleLowerCase("tr");document.querySelectorAll("#adminListings .management-item").forEach(row=>row.hidden=!row.textContent.toLocaleLowerCase("tr").includes(q));});\n$("#adminReportSearch").addEventListener("input",e=>{const q=e.target.value.trim().toLocaleLowerCase("tr");document.querySelectorAll("#adminReports .management-item").forEach(row=>row.hidden=!row.textContent.toLocaleLowerCase("tr").includes(q));});
 
 search.addEventListener("input",renderListings); sort.addEventListener("change",renderListings);
 supabase.auth.onAuthStateChange(() => { refreshAuth(); });
