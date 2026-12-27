@@ -117,3 +117,25 @@ img, input, select, textarea, button { max-width:100%; }
 .profile-detail-row small { color:#91a096; font-size:11px; }
 .profile-detail-row strong { color:#f3f7f2; font-size:14px; }
 html, body { touch-action: pan-x pan-y; }
+
+
+/* Prevent accidental horizontal page movement on narrow screens */
+html, body {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden !important;
+}
+body {
+  position: relative;
+  overscroll-behavior-x: none;
+}
+main, .hero, .market, .how, footer, .topbar {
+  max-width: 100%;
+  min-width: 0;
+}
+@media (max-width: 800px) {
+  .topbar nav { min-width: 0; max-width: calc(100vw - 24px); }
+  .topbar.menu-open nav { overflow-x: hidden; }
+  .hero-copy, .section-head, .steps, .filters, .listing-grid { min-width: 0; }
+  .hero-stats { min-width: 0; flex-wrap: wrap; }
+}
