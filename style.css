@@ -139,3 +139,13 @@ main, .hero, .market, .how, footer, .topbar {
   .hero-copy, .section-head, .steps, .filters, .listing-grid { min-width: 0; }
   .hero-stats { min-width: 0; flex-wrap: wrap; }
 }
+
+
+/* Fix listing menu clipping outside card bounds */
+.car-card{position:relative;overflow:visible;}
+.car-card:hover,.car-card:focus-within{z-index:20;}
+.car-image{border-radius:11px 11px 0 0;}
+.card-menu-wrap{z-index:50;}
+.card-menu{z-index:60;max-width:min(220px,calc(100vw - 36px));}
+.card-menu button{white-space:nowrap;}
+@media(max-width:520px){.card-menu-wrap{left:10px;top:10px}.card-menu{min-width:165px;}}
