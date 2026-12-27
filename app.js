@@ -17,7 +17,7 @@ function renderListings() {
   grid.replaceChildren();
   for (const item of rows) {
     const photo = item.listing_photos?.[0]?.url || "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=900&q=80";
-    const card = document.createElement("article"); card.className = "car-card"; card.dataset.listingId = item.id;
+    const card = document.createElement("article"); card.className = "car-card";
     card.innerHTML = '<div class="car-image"><img loading="lazy" alt="Araç fotoğrafı"><span class="car-condition">ONAYLI İLAN</span></div><div class="car-info"><div class="car-meta"><span>CPM2 TOPLULUĞU</span><span></span></div><h3></h3><div class="car-bottom"><strong></strong><span class="seller"></span></div></div>';
     card.querySelector("img").src = photo;
     card.querySelector(".car-meta span:last-child").textContent = new Date(item.created_at).toLocaleDateString("tr-TR");
@@ -37,7 +37,7 @@ function renderListings() {
 async function loadListings() {
   const { data, error } = await supabase.from("listings")
     .select("id,owner_id,title,price,description,vehicle_model,color,trade_status,trade_for,created_at,profiles(id,username),listing_photos(storage_path)")
-    .eq("status","published").gte("created_at", new Date(Date.now() - 7 * 86400000).toISOString()).order("created_at",{ascending:false});
+    .eq("status","published").order("created_at",{ascending:false});
   if (error) { console.error(error); $("#listingStatus").textContent = "BAĞLANTI BEKLENİYOR"; return; }
   listings = (data || []).map(item => ({...item, listing_photos:(item.listing_photos || []).map(p => ({...p,url:supabase.storage.from("vehicle-photos").getPublicUrl(p.storage_path).data.publicUrl}))}));
   $("#listingStatus").textContent = "CANLI İLANLAR";
