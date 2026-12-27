@@ -238,21 +238,33 @@ function decorateCards() {
     const dmAction = document.createElement("button");
     dmAction.type = "button";
     dmAction.textContent = "✉ DM kutusu";
-    dmAction.addEventListener("click", (event) => {
+    dmAction.addEventListener("click", async (event) => {
       event.stopPropagation();
       menu.hidden = true;
       menuTrigger.setAttribute("aria-expanded", "false");
-      const inboxButton = document.getElementById("messagesBtn");
-      if (!user) {
-        const loginButton = document.getElementById("loginBtn");
-        if (loginButton) loginButton.click();
-        else alert("DM kutusunu açmak için önce giriş yapmalısın.");
+      const { data: authData } = await db.auth.getUser();
+      if (!authData.user) {
+        document.getElementById("loginBtn")?.click();
         return;
       }
+      const inboxButton = document.getElementById("messagesBtn");
+      const inboxDialog = document.getElementById("messagesDialog");
       if (inboxButton) inboxButton.click();
+      else if (inboxDialog && !inboxDialog.open) inboxDialog.showModal();
       else alert("DM kutusu şu anda açılamıyor.");
     });
-    menu.append(dmAction);
+    const reportAction = document.createElement("button");
+    reportAction.type = "button";
+    reportAction.textContent = "⚑ İlanı şikâyet et";
+    reportAction.addEventListener("click", (event) => {
+      event.stopPropagation();
+      menu.hidden = true;
+      menuTrigger.setAttribute("aria-expanded", "false");
+      const reportButton = card.querySelector(".report-listing");
+      if (reportButton) reportButton.click();
+      else alert("Şikâyet bölümü şu anda kullanılamıyor.");
+    });
+    menu.append(dmAction, reportAction);
     menuTrigger.addEventListener("click", (event) => {
       event.stopPropagation();
       menu.hidden = !menu.hidden;
