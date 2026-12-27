@@ -21,3 +21,17 @@
 .message-form input{flex:1;min-width:0;margin:0}
 .message-form button{white-space:nowrap}
 @media(max-width:600px){.message-layout{grid-template-columns:1fr;min-height:0}.conversation-list{max-height:125px}.message-list{min-height:180px;max-height:240px}.messages-modal{padding:20px}}
+
+/* Listing controls and moderation dashboard */
+.report-listing{display:block;margin-top:10px;background:transparent;border:0;color:#d1a58e;text-decoration:underline;font:600 10px "DM Sans";cursor:pointer;padding:4px 0}
+.management-modal{width:min(850px,calc(100% - 24px));max-width:850px;max-height:88vh;overflow:auto}
+.management-modal h3{font:700 14px "Space Grotesk";margin:24px 0 10px;color:#dce8dd}
+.management-list{display:flex;flex-direction:column;gap:9px}
+.management-item{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px;background:#09120d;border:1px solid #304436;border-radius:9px}
+.management-item>div{flex:1;min-width:150px}
+.management-item strong,.management-item small{display:block;overflow-wrap:anywhere}
+.management-item strong{font:700 12px "Space Grotesk";color:#eef5ee}
+.management-item small{font-size:10px;color:#94a398;margin-top:5px}
+.btn-danger{background:#48251f;color:#ffe2dc;border:1px solid #814238}
+.management-item .btn{padding:8px 10px;font-size:10px}
+@media(max-width:600px){.management-item{align-items:stretch}.management-item>div{flex-basis:100%}.management-item .btn{flex:1}.management-modal{padding:20px}}
