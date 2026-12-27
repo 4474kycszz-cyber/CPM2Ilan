@@ -107,6 +107,10 @@ $("#logoutBtn").addEventListener("click", async () => {
   if (error) message(error.message); else message("Çıkış yapıldı.");
   refreshAuth();
 });
+const tradeStatusSelect = $("#listingForm").elements.trade_status;
+const tradeForWrap = $("#tradeForWrap");
+tradeStatusSelect.addEventListener("change", () => { tradeForWrap.hidden = tradeStatusSelect.value !== "true"; });
+
 $("#listingForm").addEventListener("submit", async e => {
   e.preventDefault();
   const form = e.currentTarget, name = form.elements.name.value.trim(), price = Number(form.elements.price.value);
