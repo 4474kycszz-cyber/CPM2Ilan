@@ -185,6 +185,7 @@ async function loadMessages() {
   const {data,error} = await supabase.from("messages").select("id,sender_id,body,created_at").eq("conversation_id",activeConversation).order("created_at",{ascending:true});
   if (error) { box.textContent = "Mesajlar yüklenemedi."; return; }
   const {data:{user}} = await supabase.auth.getUser();
+  if (user) await supabase.from("messages").update({read_at:new Date().toISOString()}).eq("conversation_id",activeConversation).neq("sender_id",user.id).is("read_at",null);
   if (!data?.length) { box.textContent = "Henüz mesaj yok. İlk mesajı sen gönder."; return; }
   for (const m of data) {
     const bubble = document.createElement("div"); bubble.className = "message-bubble" + (m.sender_id === user.id ? " mine" : "");
