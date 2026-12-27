@@ -255,7 +255,7 @@ async function openConversation(c, peerName) {
 async function loadMessages() {
   if (!activeConversation) return;
   const box = $("#messageList"); box.replaceChildren();
-  const {data,error} = await supabase.from("messages").select("id,sender_id,body,created_at").eq("conversation_id",activeConversation).order("created_at",{ascending:true});
+  const {data,error} = await supabase.from("messages").select("id,sender_id,body,created_at,read_at").eq("conversation_id",activeConversation).order("created_at",{ascending:true});
   if (error) { box.textContent = "Mesajlar yüklenemedi."; return; }
   const {data:{user}} = await supabase.auth.getUser();
   if (user) await supabase.from("messages").update({read_at:new Date().toISOString()}).eq("conversation_id",activeConversation).neq("sender_id",user.id).is("read_at",null);
@@ -266,6 +266,7 @@ async function loadMessages() {
     const time = document.createElement("small"); time.textContent = new Date(m.created_at).toLocaleString("tr-TR");
     bubble.append(body,time);
     if (m.sender_id === user.id) {
+      const receipt = document.createElement("small"); receipt.className = "message-read-receipt"; receipt.textContent = m.read_at ? " · Okundu" : " · İletildi"; bubble.append(receipt);
       const remove = document.createElement("button");
       remove.type = "button"; remove.className = "message-delete"; remove.textContent = "Mesajı sil";
       remove.addEventListener("click", async () => {
