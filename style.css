@@ -293,3 +293,25 @@ body.messages-mode>main,body.messages-mode>footer{display:none!important}
  .messages-page{padding-top:18px}
 }
 @media(prefers-reduced-motion:reduce){.messages-page{animation:none}}
+
+/* Community feed */
+.community-section{max-width:1184px;margin:0 auto;padding:58px 28px 76px;border-top:1px solid #ffffff12}
+.community-compose,.community-post{background:linear-gradient(145deg,#122019,#0c1510);border:1px solid #2a4030;border-radius:14px;padding:18px;margin:18px 0}
+.community-compose label{display:block;font-weight:700;margin-bottom:10px}
+.community-compose textarea,.community-comment-form input{width:100%;min-width:0;background:#09130d;border:1px solid #304936;border-radius:10px;padding:12px;color:#f3f7f2;font:13px "DM Sans";resize:vertical}
+.community-compose>div{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:10px}
+.community-compose small,.community-post-head small{color:#91a096;font-size:11px}
+.community-feed{display:grid;gap:12px}
+.community-post{margin:0}
+.community-post-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.community-post-head strong{color:#c8ff9b}
+.community-post>p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7;color:#e5eee7}
+.community-actions{display:flex;gap:8px;flex-wrap:wrap;padding-top:12px;border-top:1px solid #ffffff12}
+.community-actions .btn{padding:8px 11px;font-size:11px}
+.community-comments{margin-top:12px;padding:12px;border-radius:10px;background:#09130d}
+.community-comments[hidden]{display:none}
+.community-comments>p{padding:8px 0;border-bottom:1px solid #ffffff12;color:#cbd8ce;font-size:12px}
+.community-comment-form{display:flex;gap:8px;margin-top:12px}
+.community-comment-form input{flex:1}
+.community-empty{padding:28px;text-align:center;color:#91a096;background:#101b15;border:1px dashed #38513c;border-radius:12px}
+@media(max-width:700px){.community-section{padding:40px 16px 54px}.community-post{padding:14px}.community-post-head{align-items:flex-start;flex-direction:column;gap:4px}.community-comment-form{flex-direction:column}}
