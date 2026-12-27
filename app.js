@@ -91,6 +91,7 @@ $("#menuMyListingsBtn").addEventListener("click", async () => {
   if (!session) { setAuthMode("login"); showAuth(); return; }
   $("#myListingsBtn").click();
 });
+$("#menuCommunityBtn").addEventListener("click", () => { closeMainMenu(); $("#topluluk").scrollIntoView({behavior:"smooth",block:"start"}); });
 $("#hamburgerMessagesBtn").addEventListener("click", async () => {
   closeMainMenu();
   await openMessagesPage();
@@ -263,7 +264,19 @@ async function loadMessages() {
     const bubble = document.createElement("div"); bubble.className = "message-bubble" + (m.sender_id === user.id ? " mine" : "");
     const body = document.createElement("p"); body.textContent = m.body;
     const time = document.createElement("small"); time.textContent = new Date(m.created_at).toLocaleString("tr-TR");
-    bubble.append(body,time); box.append(bubble);
+    bubble.append(body,time);
+    if (m.sender_id === user.id) {
+      const remove = document.createElement("button");
+      remove.type = "button"; remove.className = "message-delete"; remove.textContent = "Mesajı sil";
+      remove.addEventListener("click", async () => {
+        if (!confirm("Bu mesajı silmek istiyor musun?")) return;
+        const {error:deleteError} = await supabase.from("messages").delete().eq("id",m.id).eq("sender_id",user.id);
+        if (deleteError) message("Mesaj silinemedi: " + deleteError.message);
+        else await loadMessages();
+      });
+      bubble.append(remove);
+    }
+    box.append(bubble);
   }
   box.scrollTop = box.scrollHeight;
   await refreshUnreadCount();
