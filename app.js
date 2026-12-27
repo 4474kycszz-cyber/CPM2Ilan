@@ -26,7 +26,8 @@ function renderListings() {
     metaLine.textContent = [item.color, "CPM2 TOPLULUĞU"].filter(Boolean).join(" · ");
     card.querySelector(".car-bottom strong").textContent = Number(item.price).toLocaleString("tr-TR") + " CP";
     card.querySelector(".seller").textContent = "Satıcı: " + (item.profiles?.username || "Oyuncu");
-    const contact = document.createElement("button"); contact.className = "btn btn-outline contact-seller"; contact.textContent = "Satıcıya mesaj gönder"; contact.dataset.listing = item.id; contact.dataset.seller = item.profiles?.id || ""; contact.dataset.sellername = item.profiles?.username || "Satıcı"; card.querySelector(".car-info").append(contact);\n    const report = document.createElement("button"); report.className = "report-listing"; report.textContent = "İlanı şikâyet et"; report.dataset.listing = item.id; card.querySelector(".car-info").append(report);
+    const contact = document.createElement("button"); contact.className = "btn btn-outline contact-seller"; contact.textContent = "Satıcıya mesaj gönder"; contact.dataset.listing = item.id; contact.dataset.seller = item.profiles?.id || ""; contact.dataset.sellername = item.profiles?.username || "Satıcı"; card.querySelector(".car-info").append(contact);
+    const report = document.createElement("button"); report.className = "report-listing"; report.textContent = "İlanı şikâyet et"; report.dataset.listing = item.id; card.querySelector(".car-info").append(report);
     grid.append(card);
   }
   empty.hidden = rows.length > 0;
@@ -249,7 +250,7 @@ async function submitListingReport(listingId) {
 async function loadAdminPanel() {
   const {data:{user}}=await supabase.auth.getUser();
   if(user?.app_metadata?.role!=="admin")return message("Bu alana erişim yetkin yok.");
-  $("#adminDialog").showModal();
+  if (!$("#adminDialog").open) $("#adminDialog").showModal();
   const listingsBox=$("#adminListings"),reportsBox=$("#adminReports");
   listingsBox.textContent="İlanlar yükleniyor…"; reportsBox.textContent="Şikâyetler yükleniyor…";
   const {data:listingsData,error:listError}=await supabase.from("listings").select("id,title,price,status,owner_id").in("status",["pending","published","hidden","rejected"]).order("created_at",{ascending:false}).limit(100);
@@ -295,7 +296,8 @@ $("#closeMyListings").addEventListener("click",()=>$("#myListingsDialog").close(
 $("#adminBtn").addEventListener("click",loadAdminPanel);
 $("#closeAdmin").addEventListener("click",()=>$("#adminDialog").close());
 grid.addEventListener("click",e=>{const b=e.target.closest(".report-listing");if(b)submitListingReport(b.dataset.listing);});
-\nsearch.addEventListener("input",renderListings); sort.addEventListener("change",renderListings);
+
+search.addEventListener("input",renderListings); sort.addEventListener("change",renderListings);
 $("#menuBtn").addEventListener("click", () => $(".topbar").classList.toggle("menu-open"));
 supabase.auth.onAuthStateChange(() => { refreshAuth(); });
 setAuthMode("login");
