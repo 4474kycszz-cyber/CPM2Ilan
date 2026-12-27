@@ -51,7 +51,9 @@ async function refreshAuth() {
   $("#messagesBtn").hidden = !session;
   $("#myListingsBtn").hidden = !session;
   const {data:{user}} = await supabase.auth.getUser();
-  if ($("#adminBtn")) $("#adminBtn").hidden = !(user?.app_metadata?.role === "admin");
+  const isAdmin = user?.app_metadata?.role === "admin";
+  if ($("#adminBtn")) $("#adminBtn").hidden = !isAdmin;
+  if ($("#adminReportsMenuBtn")) $("#adminReportsMenuBtn").hidden = !isAdmin;
 }
 function showAuth() { loginDialog.showModal(); }
 async function openProfile() {
@@ -368,6 +370,7 @@ async function loadAdminPanelData(){await loadAdminPanel();}
 $("#myListingsBtn").addEventListener("click",async()=>{$("#myListingsDialog").showModal();await loadMyListings();});
 $("#closeMyListings").addEventListener("click",()=>$("#myListingsDialog").close());
 $("#adminBtn").addEventListener("click", () => { $("#accountMenu").hidden = true; loadAdminPanel(); });
+$("#adminReportsMenuBtn").addEventListener("click", async () => { $("#accountMenu").hidden = true; await loadAdminPanel(); document.querySelector("#adminReports")?.scrollIntoView({behavior:"smooth",block:"start"}); });
 $("#closeAdmin").addEventListener("click",()=>$("#adminDialog").close());
 
 search.addEventListener("input",renderListings); sort.addEventListener("change",renderListings);
