@@ -240,6 +240,13 @@ async function loadConversations() {
   }
   await refreshUnreadCount();
 }
+$("#conversationSearch")?.addEventListener("input", event => {
+  const query = event.currentTarget.value.trim().toLocaleLowerCase("tr");
+  document.querySelectorAll("#conversationList .conversation-item").forEach(item => {
+    item.hidden = !item.textContent.toLocaleLowerCase("tr").includes(query);
+  });
+});
+
 async function openConversation(c, peerName) {
   activeConversation = c.id; $("#threadTitle").textContent = peerName; $("#threadAvatar").textContent=(peerName||"O").trim().charAt(0).toLocaleUpperCase("tr"); document.querySelectorAll(".conversation-item").forEach(el=>el.classList.toggle("active",el.dataset.conversation===c.id));
   $("#messageForm").hidden = false; await loadMessages();
