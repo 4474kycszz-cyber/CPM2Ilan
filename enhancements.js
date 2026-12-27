@@ -27,9 +27,9 @@ style.textContent = `
 .enhance-toolbar .btn{padding:9px 12px}
 .enhance-badge{display:inline-flex;align-items:center;gap:4px;color:#a6ff5f;font-size:10px;font-weight:800}
 .favorite-btn{position:absolute;right:12px;top:12px;z-index:2;border:1px solid #ffffff70;background:#07100cdd;color:#fff;border-radius:30px;padding:8px 11px;font-size:18px;cursor:pointer}
-.card-menu-wrap{position:absolute;left:12px;top:12px;z-index:5}
+.car-info{position:relative;overflow:visible}\n.card-menu-wrap{position:absolute;right:0;top:0;z-index:20}
 .card-menu-trigger{width:36px;height:36px;border:1px solid #ffffff70;border-radius:50%;background:#07100cdd;color:#fff;font-size:22px;line-height:1;cursor:pointer}
-.card-menu{position:fixed;left:0;top:0;z-index:99999;min-width:165px;padding:6px;background:#101b15;border:1px solid #38513c;border-radius:9px;box-shadow:0 8px 24px #0009}
+.card-menu{position:absolute;right:0;top:40px;z-index:9999;min-width:175px;max-width:min(82vw,220px);padding:6px;background:#101b15;border:1px solid #38513c;border-radius:9px;box-shadow:0 8px 24px #0009;max-height:42vh;overflow:auto}
 .card-menu[hidden]{display:none}
 .card-menu button{display:block;width:100%;padding:10px;border:0;border-radius:6px;background:transparent;color:#f3f7f2;text-align:left;cursor:pointer}
 .card-menu button:hover{background:#26392b;color:#a6ff5f}
@@ -115,7 +115,7 @@ async function refreshRows() {
   refreshBusy = true;
   const { data, error } = await db.from("listings")
     .select("id,owner_id,title,price,description,vehicle_model,color,trade_status,trade_for,featured_until,created_at,profiles(id,username,created_at,is_verified),listing_photos(storage_path)")
-    .eq("status", "published").order("created_at", { ascending: false });
+    .eq("status", "published").gte("created_at", new Date(Date.now() - 7 * 86400000).toISOString()).order("created_at", { ascending: false });
   refreshBusy = false;
   if (error) { console.warn("İlan ek özellikleri yüklenemedi:", error.message); return; }
   rows = data || [];
@@ -217,7 +217,7 @@ function decorateCards() {
   const cards = [...document.querySelectorAll("#listingGrid .car-card")];
   for (const card of cards) {
     const title = card.querySelector("h3")?.textContent || "";
-    const item = rows.find((x) => title === x.title + (x.vehicle_model ? " · " + x.vehicle_model : ""));
+    const item = rows.find((x) => x.id === card.dataset.listingId) || rows.find((x) => title === x.title + (x.vehicle_model ? " · " + x.vehicle_model : ""));
     if (!item) continue;
     card.dataset.enhanceId = item.id;
     if (card.dataset.enhanced === "1") continue;
@@ -270,17 +270,7 @@ function decorateCards() {
       menu.hidden = !menu.hidden;
       menuTrigger.setAttribute("aria-expanded", String(!menu.hidden));
       if (!menu.hidden) {
-        document.body.append(menu);
-        const rect = menuTrigger.getBoundingClientRect();
-        const width = Math.min(190, window.innerWidth - 24);
-        const left = Math.max(12, Math.min(rect.left, window.innerWidth - width - 12));
-        const estimatedHeight = 112;
-        const top = rect.bottom + estimatedHeight < window.innerHeight
-          ? rect.bottom + 6
-          : Math.max(12, rect.top - estimatedHeight - 6);
-        menu.style.left = left + "px";
-        menu.style.top = top + "px";
-        menu.style.maxWidth = width + "px";
+
       }
     });
     document.addEventListener("click", (event) => {
@@ -290,7 +280,7 @@ function decorateCards() {
       }
     });
     menuWrap.append(menuTrigger, menu);
-    imageBox.append(menuWrap);
+    card.querySelector(".car-info")?.append(menuWrap);
     const favorite = document.createElement("button");
     favorite.className = "favorite-btn" + (saved.has(item.id) ? " active" : "");
     favorite.textContent = saved.has(item.id) ? "♥" : "♡";
