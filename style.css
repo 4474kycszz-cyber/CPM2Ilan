@@ -260,3 +260,36 @@ body.messages-mode>main,body.messages-mode>footer{display:none!important}
  .message-form button{padding:0 13px}
  .report-modal{padding:23px 18px}
 }
+
+
+/* CPM2İlan v6: focused home navigation, searchable inbox and polished DM page */
+.menu-home-section{padding:2px 3px 11px!important}
+.menu-home-section button{background:linear-gradient(100deg,#a6ff5f1f,#a6ff5f08)!important;border:1px solid #a6ff5f55!important}
+.menu-home-section button .menu-icon{background:#a6ff5f!important;color:#08120b!important}
+.menu-home-section button b{color:#c5ff9b}
+.conversation-search{display:flex;align-items:center;gap:9px;margin:10px 12px 4px;padding:0 12px;border:1px solid #304936;border-radius:11px;background:#09130d;color:#a6ff5f}
+.conversation-search span{font-size:20px}
+.conversation-search input{width:100%;min-width:0;padding:12px 0;border:0;outline:0;background:transparent;color:#f3f7f2;font:12px "DM Sans"}
+.conversation-search input::placeholder{color:#7e9183}
+.inbox-column{display:flex;flex-direction:column}
+.conversation-list{flex:1;max-height:calc(70dvh - 112px);overflow:auto}
+.messages-page{animation:dmPageIn .22s ease-out}
+.messages-workspace{align-items:stretch}
+.thread-top{display:flex;align-items:center;gap:12px;padding:16px 18px;border-bottom:1px solid #ffffff14;background:#101d15}
+.thread-avatar{width:40px;height:40px;flex:0 0 40px;display:grid;place-items:center;border-radius:14px;background:linear-gradient(145deg,#a6ff5f,#4dbb76);color:#07100c;font:800 17px "Space Grotesk"}
+.thread-top .thread-title{padding:0;border:0;font:700 14px "Space Grotesk"}
+.thread-top small{display:block;margin-top:4px;color:#91a398;font-size:10px}
+.message-list{background:radial-gradient(ellipse at 50% 0%,#1a2a1e66,transparent 60%)}
+.message-bubble{padding:11px 14px;border-radius:14px 14px 14px 4px}
+.message-bubble.mine{border-radius:14px 14px 4px 14px}
+.message-form{padding:14px;background:#0c1710}
+.message-form input{padding:13px 14px;border:1px solid #304936;border-radius:11px;background:#09130d;color:#f3f7f2;font:12px "DM Sans"}
+.message-form input:focus{outline:2px solid #a6ff5f44;border-color:#a6ff5f}
+@keyframes dmPageIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:700px){
+ .conversation-list{max-height:145px}
+ .conversation-search{margin:8px 10px 4px}
+ .thread-top{padding:13px}
+ .messages-page{padding-top:18px}
+}
+@media(prefers-reduced-motion:reduce){.messages-page{animation:none}}
