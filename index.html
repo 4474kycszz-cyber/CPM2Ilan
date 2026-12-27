@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#07110d">
-  <meta name="description" content="CPM2İlan - Car Parking Multiplayer 2 araç ilanları.">
+  <meta name="description" content="CPM2İlan - Car Parking 2 araç ilanları.">
   <title>CPM2İlan | Araç Pazarı</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -16,10 +16,9 @@
   <header class="topbar">
     <a class="brand" href="#" aria-label="CPM2İlan ana sayfa"><span class="brand-mark">C<span>2</span></span><span>CPM2<span class="green">İLAN</span><small>CAR MARKETPLACE</small></span></a>
     <nav><a class="active" href="#ilanlar">İlanları keşfet</a><a href="#nasil">Nasıl çalışır?</a></nav>
-    <div class="top-actions"><button class="btn btn-ghost" id="loginBtn">Giriş yap</button><button class="btn btn-primary" id="openListing">＋ İlan ver</button></div>
+    <div class="top-actions"><button class="btn btn-ghost" id="loginBtn">Giriş yap</button><button class="btn btn-primary" id="openListing">＋ İlan ver</button><button class="btn btn-ghost" id="logoutBtn" hidden>Çıkış</button></div>
     <button class="menu-btn" id="menuBtn" aria-label="Menüyü aç">☰</button>
   </header>
-
   <main>
     <section class="hero">
       <div class="hero-copy">
@@ -29,43 +28,18 @@
         <div class="hero-actions"><a class="btn btn-primary btn-large" href="#ilanlar">İlanları keşfet <span>↗</span></a><button class="btn btn-outline btn-large" id="heroSell">Aracını satışa çıkar</button></div>
         <div class="hero-stats"><div><strong>CPM2</strong><span>oyuncu topluluğu</span></div><i></i><div><strong>7/24</strong><span>ilan keşfi</span></div><i></i><div><strong>Ücretsiz</strong><span>ilan görüntüleme</span></div></div>
       </div>
-      <div class="hero-art" aria-label="Spor otomobil görseli">
-        <div class="art-glow"></div><div class="art-tag"><span class="tag-dot"></span> GARJINI YENİLE</div>
-        <img src="https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=85" alt="Siyah spor otomobil" onerror="this.style.display='none'">
-        <div class="art-caption"><span>01 / 03</span><b>YENİ BİR HİKÂYE BAŞLAT</b></div>
-      </div>
+      <div class="hero-art" aria-label="Spor otomobil görseli"><div class="art-glow"></div><div class="art-tag"><span class="tag-dot"></span> GARAJINI YENİLE</div><img src="https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=85" alt="Siyah spor otomobil" onerror="this.style.display='none'"><div class="art-caption"><span>01 / 03</span><b>YENİ BİR HİKÂYE BAŞLAT</b></div></div>
     </section>
-
     <section class="market" id="ilanlar">
-      <div class="section-head"><div><div class="eyebrow">GARAJINI KEŞFET</div><h2>Öne çıkan <span class="green">ilanlar</span></h2><p>Topluluğun paylaştığı araçlara göz at.</p></div><span class="demo-pill">ÖRNEK İLANLAR</span></div>
-      <div class="filters">
-        <label class="searchbox"><span>⌕</span><input id="searchInput" type="search" placeholder="Araç adı veya model ara..."></label>
-        <select id="sortSelect" aria-label="İlanları sırala"><option value="new">En yeni</option><option value="low">Fiyat: düşükten yükseğe</option><option value="high">Fiyat: yüksekten düşüğe</option></select>
-      </div>
-      <div class="listing-grid" id="listingGrid">
-        <article class="car-card" data-name="porsche 911 carrera" data-price="2450000" data-date="3">
-          <div class="car-image"><img src="https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=900&q=80" alt="Porsche 911 Carrera"><span class="car-condition">VİTRİN</span><button class="heart" aria-label="Favorilere ekle">♡</button></div>
-          <div class="car-info"><div class="car-meta"><span>PORSCHE</span><span>3 saat önce</span></div><h3>911 Carrera</h3><div class="car-bottom"><strong>2.450.000 <small>CP</small></strong><span class="seller">Satıcı: <b>NightRider</b></span></div></div>
-        </article>
-        <article class="car-card" data-name="nissan skyline r34" data-price="1875000" data-date="2">
-          <div class="car-image"><img src="https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=900&q=80" alt="Spor coupe otomobil"><span class="car-condition">YENİ</span><button class="heart" aria-label="Favorilere ekle">♡</button></div>
-          <div class="car-info"><div class="car-meta"><span>NISSAN</span><span>6 saat önce</span></div><h3>Skyline R34</h3><div class="car-bottom"><strong>1.875.000 <small>CP</small></strong><span class="seller">Satıcı: <b>DriftKing</b></span></div></div>
-        </article>
-        <article class="car-card" data-name="bmw m4 competition" data-price="3120000" data-date="1">
-          <div class="car-image"><img src="https://images.unsplash.com/photo-1555215695-3004980ad54e?auto=format&fit=crop&w=900&q=80" alt="BMW M serisi otomobil"><button class="heart" aria-label="Favorilere ekle">♡</button></div>
-          <div class="car-info"><div class="car-meta"><span>BMW</span><span>Dün</span></div><h3>M4 Competition</h3><div class="car-bottom"><strong>3.120.000 <small>CP</small></strong><span class="seller">Satıcı: <b>TurboTR</b></span></div></div>
-        </article>
-      </div>
-      <p class="empty-state" id="emptyState" hidden>Bu aramayla eşleşen ilan bulunamadı.</p>
+      <div class="section-head"><div><div class="eyebrow">GARAJINI KEŞFET</div><h2>Öne çıkan <span class="green">ilanlar</span></h2><p>Topluluğun paylaştığı araçlara göz at.</p></div><span class="demo-pill" id="listingStatus">CANLI İLANLAR</span></div>
+      <div class="filters"><label class="searchbox"><span>⌕</span><input id="searchInput" type="search" placeholder="Araç adı veya model ara..."></label><select id="sortSelect" aria-label="İlanları sırala"><option value="new">En yeni</option><option value="low">Fiyat: düşükten yükseğe</option><option value="high">Fiyat: yüksekten düşüğe</option></select></div>
+      <div class="listing-grid" id="listingGrid"></div><p class="empty-state" id="emptyState">Henüz yayınlanmış ilan yok. İlk ilanı sen ekleyebilirsin!</p>
     </section>
-
     <section class="how" id="nasil"><div><div class="eyebrow">BASİT VE KOLAY</div><h2>Garajını paylaş,<br><span class="green">topluluğa katıl.</span></h2></div><div class="steps"><div><span>01</span><b>Hesap oluştur</b><p>İlan paylaşmak için üye ol.</p></div><div><span>02</span><b>Aracını sergile</b><p>Fotoğraf, fiyat ve araç bilgilerini ekle.</p></div><div><span>03</span><b>Alıcılarla buluş</b><p>İlanınla ilgilenenlerle iletişim kur.</p></div></div></section>
   </main>
-
   <footer><a class="brand footer-brand" href="#"><span class="brand-mark">C<span>2</span></span><span>CPM2<span class="green">İLAN</span><small>CAR MARKETPLACE</small></span></a><span>© 2026 CPM2İlan · Topluluk odaklı araç pazarı</span><span class="footer-note">Bağımsız topluluk projesidir.</span></footer>
-
-  <dialog id="listingDialog" class="modal"><form id="listingForm"><button type="button" class="close-modal" id="closeListing" aria-label="Kapat">×</button><div class="eyebrow">GARAJINI PAYLAŞ</div><h2>Yeni ilan oluştur</h2><p class="modal-note">Bu önizleme sürümünde ilan yalnızca bu tarayıcıda görüntülenir.</p><label>Araç adı<input name="name" required maxlength="60" placeholder="Örn. BMW M4"></label><label>Fiyat (CP)<input name="price" type="number" min="1" required placeholder="1500000"></label><label>Araç fotoğrafı<input name="photo" type="file" accept="image/jpeg,image/png,image/webp" required></label><button class="btn btn-primary submit-btn" type="submit">Önizlemeye ekle</button></form></dialog>
-  <dialog id="loginDialog" class="modal"><form method="dialog"><button type="button" class="close-modal" id="closeLogin">×</button><div class="eyebrow">CPM2İLAN ÜYELİĞİ</div><h2>Üyelik yakında</h2><p class="modal-note">Gerçek hesap, giriş ve mesajlaşma özellikleri için güvenli sunucu bağlantısı henüz kurulmadı.</p><button class="btn btn-primary submit-btn">Tamam</button></form></dialog>
-  <script src="app.js"></script>
+  <dialog id="listingDialog" class="modal"><form id="listingForm"><button type="button" class="close-modal" id="closeListing" aria-label="Kapat">×</button><div class="eyebrow">GARAJINI PAYLAŞ</div><h2>Yeni ilan oluştur</h2><p class="modal-note">İlanın kontrol için gönderilecek; onaylanınca yayınlanacak.</p><label>Araç adı<input name="name" required maxlength="60" placeholder="Örn. BMW M4"></label><label>Fiyat (CP)<input name="price" type="number" min="1" required placeholder="1500000"></label><label>Açıklama (isteğe bağlı)<input name="description" maxlength="1200" placeholder="Araç hakkında bilgi"></label><label>Araç fotoğrafı (zorunlu)<input name="photo" type="file" accept="image/jpeg,image/png,image/webp" required></label><button class="btn btn-primary submit-btn" type="submit">İlanı gönder</button></form></dialog>
+  <dialog id="loginDialog" class="modal"><form id="authForm"><button type="button" class="close-modal" id="closeLogin">×</button><div class="eyebrow">CPM2İLAN ÜYELİĞİ</div><h2 id="authTitle">Giriş yap</h2><p class="modal-note" id="authNote">Hesabına giriş yap veya ücretsiz üye ol.</p><label id="usernameWrap" hidden>Kullanıcı adı<input name="username" minlength="3" maxlength="24" autocomplete="username" placeholder="Örn. ArabaTutkunu"></label><label>E-posta<input name="email" type="email" required autocomplete="email" placeholder="ornek@mail.com"></label><label>Şifre<input name="password" type="password" required minlength="6" autocomplete="current-password" placeholder="En az 6 karakter"></label><button class="btn btn-primary submit-btn" type="submit" id="authSubmit">Giriş yap</button><button class="btn btn-outline submit-btn" type="button" id="authToggle">Hesap oluştur</button><button class="btn btn-ghost submit-btn" type="button" id="forgotPassword">Şifremi unuttum</button></form></dialog>
+  <script type="module" src="app.js"></script>
 </body>
 </html>
