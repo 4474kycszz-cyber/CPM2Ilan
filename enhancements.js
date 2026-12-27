@@ -59,6 +59,7 @@ style.textContent = `
 .review-photo{width:100%;max-width:150px;height:95px;object-fit:cover;border-radius:7px;margin:6px 6px 0 0}
 .rating-stars{color:#a6ff5f;letter-spacing:2px}
 @media(max-width:700px){.enhance-filters{grid-template-columns:1fr 1fr}.enhance-filters input:first-child{grid-column:1/-1}.enhance-filters label{grid-column:1/-1}.admin-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.notification-actions{display:flex;justify-content:flex-end;margin:0 0 12px}.notification-item{align-items:center;gap:12px}.notification-item>div{display:grid;gap:5px;min-width:0}.notification-item small{overflow-wrap:anywhere}
 `;
 document.head.append(style);
 
@@ -84,6 +85,7 @@ const compareDialog = makeDialog("compareEnhance", "Araç karşılaştırma", '<
 const ratingDialog = makeDialog("ratingEnhance", "Satıcıyı puanla",
   '<form id="ratingForm"><label>Puan<select name="rating" required><option value="5">5 yıldız</option><option value="4">4 yıldız</option><option value="3">3 yıldız</option><option value="2">2 yıldız</option><option value="1">1 yıldız</option></select></label><label>Yorum (isteğe bağlı)<textarea name="comment" maxlength="400" rows="3" placeholder="Satıcı deneyimini anlat…"></textarea></label><button class="btn btn-primary" type="submit">Puanı gönder</button></form>');
 const sellerDialog = makeDialog("sellerEnhance", "Satıcı profili", '<div id="sellerBody" class="enhance-note">Yükleniyor…</div>');
+const notificationsDialog = makeDialog("notificationsEnhance", "Bildirim merkezi", '<div class="notification-actions"><button class="btn btn-outline" id="refreshNotifications" type="button">↻ Yenile</button></div><div id="notificationsBody" class="management-list"><p class="enhance-note">Bildirimler yükleniyor…</p></div>');
 
 const filterBox = document.createElement("div");
 filterBox.className = "enhance-filters";
@@ -92,7 +94,7 @@ $("#ilanlar .filters").after(filterBox);
 
 const toolbar = document.createElement("div");
 toolbar.className = "enhance-toolbar";
-toolbar.innerHTML = '<button class="btn btn-outline" id="showFavorites"><span class="menu-icon">♥</span><span><b>Favorilerim</b><small>Kaydettiğin araçlar</small></span></button><button class="btn btn-outline" id="showOffers"><span class="menu-icon">⇄</span><span><b>Takas tekliflerim</b><small>Gelen ve gönderilen teklifler</small></span></button><button class="btn btn-outline" id="compareCars"><span class="menu-icon">⇆</span><span><b>Araç karşılaştırma</b><small>Seçtiğin araçları karşılaştır</small> <em id="compareCount">0</em></span></button><span id="unreadBadge" class="demo-pill" hidden></span>';
+toolbar.innerHTML = '<button class="btn btn-outline" id="showFavorites"><span class="menu-icon">♥</span><span><b>Favorilerim</b><small>Kaydettiğin araçlar</small></span></button><button class="btn btn-outline" id="showOffers"><span class="menu-icon">⇄</span><span><b>Takas tekliflerim</b><small>Gelen ve gönderilen teklifler</small></span></button><button class="btn btn-outline" id="compareCars"><span class="menu-icon">⇆</span><span><b>Araç karşılaştırma</b><small>Seçtiğin araçları karşılaştır</small> <em id="compareCount">0</em></span></button><button class="btn btn-outline" id="showNotifications"><span class="menu-icon">♧</span><span><b>Bildirim merkezi</b><small>Yeni mesajlar ve teklifler</small></span></button><span id="unreadBadge" class="demo-pill" hidden></span>';
 const menuTools = $("#menuTools");
 if (menuTools) [...toolbar.children].forEach((node) => menuTools.append(node));
 
@@ -416,6 +418,31 @@ async function updateNotifications() {
   $("#unreadBadge").hidden = !count;
   $("#unreadBadge").textContent = count + " yeni mesaj / takas";
 }
+async function showNotifications() {
+  notificationsDialog.showModal();
+  const box=$("#notificationsBody"); box.replaceChildren();
+  if (!user) { box.textContent="Bildirimleri görmek için giriş yapmalısın."; return; }
+  box.textContent="Bildirimler yükleniyor…";
+  const [messagesResult,offersResult]=await Promise.all([
+    db.from("messages").select("id,body,created_at").neq("sender_id",user.id).is("read_at",null).order("created_at",{ascending:false}).limit(20),
+    db.from("trade_offers").select("id,offer_description,created_at,status").eq("seller_id",user.id).eq("status","pending").order("created_at",{ascending:false}).limit(20)
+  ]);
+  box.replaceChildren();
+  if(messagesResult.error || offersResult.error){box.textContent="Bildirimler yüklenemedi. Lütfen tekrar dene.";return;}
+  const items=[...(messagesResult.data||[]).map(x=>({...x,kind:"message",label:"Yeni özel mesaj",detail:x.body})),...(offersResult.data||[]).map(x=>({...x,kind:"offer",label:"Yeni takas teklifi",detail:x.offer_description}))].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+  if(!items.length){box.textContent="Şu anda yeni bildirimin yok.";return;}
+  items.forEach(item=>{
+    const row=document.createElement("div"); row.className="management-item notification-item";
+    const info=document.createElement("div"); const title=document.createElement("strong"); title.textContent=item.label;
+    const detail=document.createElement("small"); detail.textContent=(item.detail||"").slice(0,180);
+    const date=document.createElement("small"); date.textContent=new Date(item.created_at).toLocaleString("tr-TR");
+    info.append(title,detail,date);
+    const open=document.createElement("button"); open.type="button"; open.className="btn btn-outline";
+    open.textContent=item.kind==="message"?"DM kutusunu aç":"Teklifleri aç";
+    open.addEventListener("click",()=>{notificationsDialog.close();if(item.kind==="message")$("#hamburgerMessagesBtn").click();else showOffers();});
+    row.append(info,open); box.append(row);
+  });
+}
 async function renderAdminExtras() {
   if (user?.app_metadata?.role !== "admin") return;
   const dialog = $("#adminDialog");
@@ -503,6 +530,8 @@ async function renderAdminExtras() {
 }
 
 $("#showFavorites").addEventListener("click", showFavorites);
+$("#showNotifications").addEventListener("click", showNotifications);
+$("#refreshNotifications").addEventListener("click", showNotifications);
 $("#showOffers").addEventListener("click", showOffers);
 $("#compareCars").addEventListener("click", renderComparison);
 $("#offerForm").addEventListener("submit", async (event) => {
