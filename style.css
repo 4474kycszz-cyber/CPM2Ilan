@@ -151,69 +151,6 @@ main, .hero, .market, .how, footer, .topbar {
 @media(max-width:520px){.card-menu-wrap{left:10px;top:10px}.card-menu{min-width:165px;}}
 
 
-/* Üst menüdeki hesap üç nokta menüsü */
-.account-menu-wrap{position:relative;flex:0 0 auto;margin-left:8px}
-.account-menu-trigger{width:40px;height:40px;border:1px solid #304436;border-radius:9px;background:#101b15;color:#a6ff5f;font-size:27px;line-height:1;cursor:pointer}
-.account-menu{position:absolute;right:0;top:48px;z-index:10050;min-width:190px;padding:7px;background:#101b15;border:1px solid #638b4e;border-radius:10px;box-shadow:0 10px 28px #000b}
-.account-menu[hidden]{display:none}
-.account-menu button{display:block;width:100%;padding:12px;border:0;border-radius:7px;background:transparent;color:#f3f7f2;text-align:left;font:600 13px "DM Sans";cursor:pointer}
-.account-menu button:hover{background:#263b2b;color:#a6ff5f}
-@media(max-width:520px){.account-menu-wrap{margin-left:5px}.account-menu{right:0;min-width:185px}}
-
-
-/* Account menu button: keep visible in the mobile header */
-.account-menu-wrap{
-  display:flex !important;
-  visibility:visible !important;
-  opacity:1 !important;
-  position:relative;
-  z-index:10060;
-  flex:0 0 40px !important;
-  width:40px;
-  min-width:40px;
-  height:40px;
-  margin:0 2px !important;
-}
-.account-menu-trigger{
-  display:grid !important;
-  place-items:center;
-  visibility:visible !important;
-  opacity:1 !important;
-  width:40px !important;
-  min-width:40px;
-  height:40px !important;
-  padding:0 !important;
-  flex:0 0 40px;
-  color:#a6ff5f !important;
-  background:#101b15 !important;
-  border:1px solid #638b4e !important;
-  border-radius:9px;
-  font-size:28px !important;
-  line-height:1;
-}
-@media(max-width:520px){
-  .topbar{gap:6px !important;padding-left:10px !important;padding-right:10px !important;}
-  .topbar .brand{flex:1 1 auto;min-width:0;}
-  .topbar .top-actions{flex:0 1 auto;min-width:0;margin:0 2px 0 auto !important;}
-  .account-menu-wrap{display:flex !important;flex:0 0 40px !important;margin:0 !important;}
-  .menu-btn{flex:0 0 38px !important;margin-left:0;}
-}
-
-
-/* Hamburger navigation: keep the menu visible when expanded (overrides mobile nav display:none). */
-@media (max-width: 800px) {
-  .topbar.menu-open nav { display:flex !important; }
-}
-.topbar nav button { border:0; background:transparent; color:#a9b5ad; font:600 13px "DM Sans"; cursor:pointer; padding:8px 0; text-align:left; }
-.topbar nav button:hover { color:var(--green); }
-.topbar nav button[hidden] { display:none !important; }
-@media (max-width: 800px) {
-  .topbar.menu-open nav button { display:block; width:100%; padding:14px 12px; border-bottom:1px solid #ffffff12; }
-  .topbar.menu-open nav button:last-child { border-bottom:0; }
-}
-
-
-
 
 /* Dedicated dropdown opened by the hamburger button */
 .topbar{position:relative;}
