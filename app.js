@@ -53,6 +53,18 @@ async function refreshAuth() {
   $("#adminBtn").hidden = !(user?.app_metadata?.role === "admin");
 }
 function showAuth() { loginDialog.showModal(); }
+const menuBtn = $("#menuBtn");
+const mainNav = document.querySelector(".topbar nav");
+menuBtn.addEventListener("click", () => {
+  const isOpen = document.querySelector(".topbar").classList.toggle("menu-open");
+  menuBtn.setAttribute("aria-expanded", String(isOpen));
+  menuBtn.setAttribute("aria-label", isOpen ? "Menüyü kapat" : "Menüyü aç");
+});
+mainNav.querySelectorAll("a").forEach(link => link.addEventListener("click", () => {
+  document.querySelector(".topbar").classList.remove("menu-open");
+  menuBtn.setAttribute("aria-expanded", "false");
+  menuBtn.setAttribute("aria-label", "Menüyü aç");
+}));
 $("#loginBtn").addEventListener("click", showAuth);
 $("#closeLogin").addEventListener("click", () => loginDialog.close());
 $("#openListing").addEventListener("click", () => openListing());
