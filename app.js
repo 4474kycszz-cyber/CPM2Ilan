@@ -22,9 +22,8 @@ function renderListings() {
 
     const menuStyle = document.getElementById("listing-card-menu-style") || document.createElement("style");
     menuStyle.id = "listing-card-menu-style";
-    menuStyle.textContent = ".car-image{position:relative;overflow:visible!important}.listing-options{position:absolute!important;right:56px!important;left:auto!important;top:12px!important;z-index:99999!important}.listing-options>button{display:flex;align-items:center;justify-content:center;width:38px;height:38px;border:1px solid #ffffff80;border-radius:50%;background:#07100c;color:#fff;font-size:23px;line-height:1;cursor:pointer}.listing-options-menu{position:absolute;right:0;top:43px;z-index:100000;min-width:175px;padding:6px;background:#101b15;border:1px solid #38513c;border-radius:9px;box-shadow:0 8px 24px #0009}.listing-options-menu[hidden]{display:none}.listing-options-menu button{display:block;width:100%;padding:11px;border:0;border-radius:6px;background:transparent;color:#f3f7f2;text-align:left;font-size:13px;white-space:nowrap}";
+    menuStyle.textContent = ".listing-options{position:relative;display:flex;justify-content:flex-end;margin:0 0 9px;z-index:20}.listing-options>button{display:flex;align-items:center;justify-content:center;width:36px;height:32px;border:1px solid #ffffff50;border-radius:8px;background:#07100c;color:#fff;font-size:22px;line-height:1;cursor:pointer}.listing-options-menu{position:absolute;right:0;top:36px;z-index:100000;min-width:175px;padding:6px;background:#101b15;border:1px solid #38513c;border-radius:9px;box-shadow:0 8px 24px #0009}.listing-options-menu[hidden]{display:none}.listing-options-menu button{display:block;width:100%;padding:11px;border:0;border-radius:6px;background:transparent;color:#f3f7f2;text-align:left;font-size:13px;white-space:nowrap}";
     if (!menuStyle.isConnected) document.head.append(menuStyle);
-    const imageBox = card.querySelector(".car-image");
     const options = document.createElement("div"); options.className = "listing-options";
     const optionsButton = document.createElement("button"); optionsButton.type = "button"; optionsButton.textContent = "⋮"; optionsButton.setAttribute("aria-label","İlan seçenekleri");
     const optionsMenu = document.createElement("div"); optionsMenu.className = "listing-options-menu"; optionsMenu.hidden = true;
@@ -41,7 +40,7 @@ function renderListings() {
     optionsButton.addEventListener("click", event => { event.stopPropagation(); optionsMenu.hidden = !optionsMenu.hidden; });
     optionsMenu.addEventListener("click", event => event.stopPropagation());
     document.addEventListener("click", () => { optionsMenu.hidden = true; });
-    options.append(optionsButton, optionsMenu); imageBox.append(options);
+    options.append(optionsButton, optionsMenu); card.querySelector(".car-info").prepend(options);
 
     card.querySelector("img").src = photo;
     card.querySelector(".car-meta span:last-child").textContent = new Date(item.created_at).toLocaleDateString("tr-TR");
