@@ -84,6 +84,45 @@ mainNav.querySelectorAll("a").forEach(link => link.addEventListener("click", () 
   menuBtn.setAttribute("aria-label", "Menüyü aç");
 }));
 $("#loginBtn").addEventListener("click", async () => { const {data:{session}} = await supabase.auth.getSession(); if (session) { await openProfile(); } else { setAuthMode("login"); showAuth(); } });
+$("#menuMessagesBtn").addEventListener("click", async () => {
+  document.querySelector(".topbar").classList.remove("menu-open");
+  menuBtn.setAttribute("aria-expanded", "false");
+  const {data:{user}} = await supabase.auth.getUser();
+  if (!user) { setAuthMode("login"); showAuth(); return; }
+  $("#messagesDialog").showModal();
+  await loadConversations();
+});
+$("#menuReportBtn").addEventListener("click", async () => {
+  document.querySelector(".topbar").classList.remove("menu-open");
+  menuBtn.setAttribute("aria-expanded", "false");
+  const {data:{user}} = await supabase.auth.getUser();
+  if (!user) { message("Şikâyet göndermek için giriş yapmalısın."); setAuthMode("login"); showAuth(); return; }
+  const select = $("#reportListingSelect");
+  select.innerHTML = '<option value="">İlan seç</option>';
+  const {data,error} = await supabase.from("listings").select("id,title,vehicle_model").eq("status","published").order("created_at",{ascending:false}).limit(100);
+  if (error) { message("İlanlar yüklenemedi: " + error.message); return; }
+  for (const item of data || []) {
+    const option = document.createElement("option");
+    option.value = item.id;
+    option.textContent = item.title + (item.vehicle_model ? " · " + item.vehicle_model : "");
+    select.append(option);
+  }
+  if (!data?.length) { message("Şikâyet edilecek yayınlanmış ilan bulunamadı."); return; }
+  $("#reportDialog").showModal();
+});
+$("#closeReport").addEventListener("click", () => $("#reportDialog").close());
+$("#menuReportForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const listingId = form.elements.listing_id.value;
+  const reason = form.elements.reason.value.trim();
+  if (!listingId || reason.length < 3 || reason.length > 500) return message("İlan seç ve 3–500 karakterlik açıklama yaz.");
+  const {data:{user}} = await supabase.auth.getUser();
+  if (!user) return message("Şikâyet göndermek için giriş yapmalısın.");
+  const {error} = await supabase.from("reports").insert({reporter_id:user.id,listing_id:listingId,reason});
+  if (error) message("Şikâyet gönderilemedi: " + error.message);
+  else { $("#reportDialog").close(); form.reset(); message("Şikâyetin inceleme ekibine gönderildi."); }
+});
 $("#profileBtn").addEventListener("click", openProfile);
 $("#closeProfile").addEventListener("click", () => $("#profileDialog").close());
 $("#closeLogin").addEventListener("click", () => loginDialog.close());
