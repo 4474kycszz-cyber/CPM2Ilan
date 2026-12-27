@@ -46,13 +46,29 @@ async function loadListings() {
 async function refreshAuth() {
   const { data:{session} } = await supabase.auth.getSession();
   $("#loginBtn").textContent = session ? "Hesabım" : "Giriş yap";
-  $("#logoutBtn").hidden = !session;
+  $("#logoutBtn").hidden = !session;\n  $("#profileBtn").hidden = !session;
   $("#messagesBtn").hidden = !session;
   $("#myListingsBtn").hidden = !session;
   const {data:{user}} = await supabase.auth.getUser();
   $("#adminBtn").hidden = !(user?.app_metadata?.role === "admin");
 }
-function showAuth() { loginDialog.showModal(); }
+function showAuth() { loginDialog.showModal(); }\nasync function openProfile() {
+  const {data:{user}} = await supabase.auth.getUser();
+  if (!user) { setAuthMode("login"); showAuth(); return; }
+  const box = $("#profileDetails");
+  box.textContent = "Profil yükleniyor…";
+  $("#profileDialog").showModal();
+  const {data:profile,error} = await supabase.from("profiles").select("username,created_at").eq("id",user.id).single();
+  if (error) { box.textContent = "Profil bilgileri yüklenemedi: " + error.message; return; }
+  box.replaceChildren();
+  for (const [label,value] of [["Kullanıcı adı",profile.username || "Belirtilmemiş"],["E-posta",user.email || "Gizli"],["Üyelik tarihi",profile.created_at ? new Date(profile.created_at).toLocaleDateString("tr-TR") : "—"]]) {
+    const row=document.createElement("div"); row.className="profile-detail-row";
+    const name=document.createElement("small"); name.textContent=label;
+    const val=document.createElement("strong"); val.textContent=value;
+    row.append(name,val); box.append(row);
+  }
+}
+
 const menuBtn = $("#menuBtn");
 const mainNav = document.querySelector(".topbar nav");
 menuBtn.addEventListener("click", () => {
@@ -65,7 +81,7 @@ mainNav.querySelectorAll("a").forEach(link => link.addEventListener("click", () 
   menuBtn.setAttribute("aria-expanded", "false");
   menuBtn.setAttribute("aria-label", "Menüyü aç");
 }));
-$("#loginBtn").addEventListener("click", async () => { const {data:{session}} = await supabase.auth.getSession(); if (session) { $("#myListingsDialog").showModal(); await loadMyListings(); } else { setAuthMode("login"); showAuth(); } });
+$("#loginBtn").addEventListener("click", async () => { const {data:{session}} = await supabase.auth.getSession(); if (session) { await openProfile(); } else { setAuthMode("login"); showAuth(); } });\n$("#profileBtn").addEventListener("click", openProfile);\n$("#closeProfile").addEventListener("click", () => $("#profileDialog").close());
 $("#closeLogin").addEventListener("click", () => loginDialog.close());
 $("#openListing").addEventListener("click", () => openListing());
 $("#heroSell").addEventListener("click", () => openListing());
@@ -331,3 +347,9 @@ supabase.auth.onAuthStateChange(() => { refreshAuth(); });
 setAuthMode("login");
 await refreshAuth();
 await loadListings();
+
+// iOS Safari may ignore the viewport zoom setting, so block pinch gestures on this site.
+document.addEventListener("gesturestart", e => e.preventDefault(), {passive:false});
+document.addEventListener("gesturechange", e => e.preventDefault(), {passive:false});
+document.addEventListener("gestureend", e => e.preventDefault(), {passive:false});
+document.addEventListener("touchmove", e => { if (e.touches && e.touches.length > 1) e.preventDefault(); }, {passive:false});
