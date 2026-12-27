@@ -210,7 +210,7 @@ $("#messageForm").addEventListener("submit", async e => {
 async function loadMyListings() {
   const box = $("#myListingsList"); box.replaceChildren();
   const {data:{user}} = await supabase.auth.getUser(); if (!user) return;
-  const {data,error} = await supabase.from("listings").select("id,title,price,status,created_at").eq("owner_id",user.id).order("created_at",{ascending:false});
+  const {data,error} = await supabase.from("listings").select("id,title,price,description,vehicle_model,color,status,created_at").eq("owner_id",user.id).order("created_at",{ascending:false});
   if (error) { box.textContent = "İlanların yüklenemedi: " + error.message; return; }
   if (!data?.length) { box.textContent = "Henüz ilan vermedin."; return; }
   for (const item of data) {
@@ -222,15 +222,20 @@ async function loadMyListings() {
     edit.addEventListener("click",async()=>{
       const titleValue=prompt("İlan başlığı:",item.title); if(titleValue===null)return;
       const priceValue=prompt("Fiyat (CP):",String(item.price)); if(priceValue===null)return;
-      const titleClean=titleValue.trim(), price=Number(priceValue);
-      if(titleClean.length<2||titleClean.length>60||!Number.isSafeInteger(price)||price<1)return message("Başlık veya fiyat geçersiz.");
-      const {error}=await supabase.from("listings").update({title:titleClean,price,status:"pending"}).eq("id",item.id).eq("owner_id",user.id);
+      const modelValue=prompt("Model / yıl:",item.vehicle_model||""); if(modelValue===null)return;
+      const colorValue=prompt("Renk:",item.color||""); if(colorValue===null)return;
+      const descValue=prompt("Açıklama:",item.description||""); if(descValue===null)return;
+      const titleClean=titleValue.trim(), price=Number(priceValue), model=modelValue.trim(), color=colorValue.trim(), description=descValue.trim();
+      if(titleClean.length<2||titleClean.length>60||!Number.isSafeInteger(price)||price<1||model.length>60||color.length>30||description.length>1200)return message("Girdi alanlarından biri geçersiz.");
+      const {error}=await supabase.from("listings").update({title:titleClean,price,vehicle_model:model,color,description,status:"pending"}).eq("id",item.id).eq("owner_id",user.id);
       if(error)return message(error.message);
       message("İlan düzenlendi ve yeniden incelemeye gönderildi."); await loadMyListings(); await loadListings();
     });
     const del=document.createElement("button"); del.className="btn btn-danger"; del.textContent="Sil";
     del.addEventListener("click",async()=>{
       if(!confirm("Bu ilanı ve fotoğraf kayıtlarını silmek istiyor musun?"))return;
+      const {data:photos}=await supabase.from("listing_photos").select("storage_path").eq("listing_id",item.id);
+      if(photos?.length) await supabase.storage.from("vehicle-photos").remove(photos.map(p=>p.storage_path));
       const {error}=await supabase.from("listings").delete().eq("id",item.id).eq("owner_id",user.id);
       if(error)return message(error.message);
       await loadMyListings(); await loadListings();
