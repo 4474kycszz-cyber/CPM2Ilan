@@ -159,3 +159,42 @@ main, .hero, .market, .how, footer, .topbar {
 .account-menu button{display:block;width:100%;padding:12px;border:0;border-radius:7px;background:transparent;color:#f3f7f2;text-align:left;font:600 13px "DM Sans";cursor:pointer}
 .account-menu button:hover{background:#263b2b;color:#a6ff5f}
 @media(max-width:520px){.account-menu-wrap{margin-left:5px}.account-menu{right:0;min-width:185px}}
+
+
+/* Account menu button: keep visible in the mobile header */
+.account-menu-wrap{
+  display:flex !important;
+  visibility:visible !important;
+  opacity:1 !important;
+  position:relative;
+  z-index:10060;
+  flex:0 0 40px !important;
+  width:40px;
+  min-width:40px;
+  height:40px;
+  margin:0 2px !important;
+}
+.account-menu-trigger{
+  display:grid !important;
+  place-items:center;
+  visibility:visible !important;
+  opacity:1 !important;
+  width:40px !important;
+  min-width:40px;
+  height:40px !important;
+  padding:0 !important;
+  flex:0 0 40px;
+  color:#a6ff5f !important;
+  background:#101b15 !important;
+  border:1px solid #638b4e !important;
+  border-radius:9px;
+  font-size:28px !important;
+  line-height:1;
+}
+@media(max-width:520px){
+  .topbar{gap:6px !important;padding-left:10px !important;padding-right:10px !important;}
+  .topbar .brand{flex:1 1 auto;min-width:0;}
+  .topbar .top-actions{flex:0 1 auto;min-width:0;margin:0 2px 0 auto !important;}
+  .account-menu-wrap{display:flex !important;flex:0 0 40px !important;margin:0 !important;}
+  .menu-btn{flex:0 0 38px !important;margin-left:0;}
+}
