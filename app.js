@@ -1,7 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const SUPABASE_URL = "https://gcamafqsiytfnryiidid.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_OeqMBJMzUae_zZiQLvBkJw_MCWLALjS";
-const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
 
 const $ = (s) => document.querySelector(s);
 const grid = $("#listingGrid"), search = $("#searchInput"), sort = $("#sortSelect");
@@ -65,7 +65,7 @@ mainNav.querySelectorAll("a").forEach(link => link.addEventListener("click", () 
   menuBtn.setAttribute("aria-expanded", "false");
   menuBtn.setAttribute("aria-label", "Menüyü aç");
 }));
-$("#loginBtn").addEventListener("click", showAuth);
+$("#loginBtn").addEventListener("click", async () => { const {data:{session}} = await supabase.auth.getSession(); if (session) { $("#myListingsDialog").showModal(); await loadMyListings(); } else { setAuthMode("login"); showAuth(); } });
 $("#closeLogin").addEventListener("click", () => loginDialog.close());
 $("#openListing").addEventListener("click", () => openListing());
 $("#heroSell").addEventListener("click", () => openListing());
@@ -327,7 +327,6 @@ $("#closeAdmin").addEventListener("click",()=>$("#adminDialog").close());
 grid.addEventListener("click",e=>{const b=e.target.closest(".report-listing");if(b)submitListingReport(b.dataset.listing);});
 
 search.addEventListener("input",renderListings); sort.addEventListener("change",renderListings);
-$("#menuBtn").addEventListener("click", () => $(".topbar").classList.toggle("menu-open"));
 supabase.auth.onAuthStateChange(() => { refreshAuth(); });
 setAuthMode("login");
 await refreshAuth();
