@@ -92,8 +92,9 @@ $("#ilanlar .filters").after(filterBox);
 
 const toolbar = document.createElement("div");
 toolbar.className = "enhance-toolbar";
-toolbar.innerHTML = '<button class="btn btn-outline" id="showFavorites">♥ Favorilerim</button><button class="btn btn-outline" id="showOffers">⇄ Takas tekliflerim</button><button class="btn btn-outline" id="compareCars">⇆ Karşılaştır <span id="compareCount">0</span></button><span id="unreadBadge" class="demo-pill" hidden></span>';
-filterBox.after(toolbar);
+toolbar.innerHTML = '<button class="btn btn-outline" id="showFavorites"><span class="menu-icon">♥</span><span><b>Favorilerim</b><small>Kaydettiğin araçlar</small></span></button><button class="btn btn-outline" id="showOffers"><span class="menu-icon">⇄</span><span><b>Takas tekliflerim</b><small>Gelen ve gönderilen teklifler</small></span></button><button class="btn btn-outline" id="compareCars"><span class="menu-icon">⇆</span><span><b>Araç karşılaştırma</b><small>Seçtiğin araçları karşılaştır</small> <em id="compareCount">0</em></span></button><span id="unreadBadge" class="demo-pill" hidden></span>';
+const menuTools = $("#menuTools");
+if (menuTools) [...toolbar.children].forEach((node) => menuTools.append(node));
 
 function photoURL(path) {
   return db.storage.from("vehicle-photos").getPublicUrl(path).data.publicUrl;
