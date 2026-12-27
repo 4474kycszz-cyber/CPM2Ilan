@@ -108,3 +108,12 @@ img, input, select, textarea, button { max-width:100%; }
   .hero-stats { gap:5px; }
   .hero-stats span { font-size:8px; }
 }
+
+/* Fix hidden form labels and make the mobile menu/profile controls reliable */
+.modal [hidden], nav [hidden], .top-actions [hidden] { display:none !important; }
+.nav-profile { border:0; background:transparent; color:#a6ff5f; font:600 13px "DM Sans"; text-align:left; cursor:pointer; padding:12px; }
+.profile-details { display:grid; gap:10px; margin-top:18px; }
+.profile-detail-row { display:flex; flex-direction:column; gap:5px; padding:13px; border:1px solid #304436; border-radius:8px; background:#0b1710; overflow-wrap:anywhere; }
+.profile-detail-row small { color:#91a096; font-size:11px; }
+.profile-detail-row strong { color:#f3f7f2; font-size:14px; }
+html, body { touch-action: pan-x pan-y; }
